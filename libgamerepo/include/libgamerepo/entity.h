@@ -13,9 +13,8 @@ class GameRepository;
 
 class EntityType {
   public:
-    enum class Value : int32_t {
-        Image = 0,
-        PoisoningEffect = 1,
+    enum Value : int32_t {
+        PoisoningEffect = 0,
     };
 
     EntityType(Value value) : value(value) {}
@@ -23,8 +22,6 @@ class EntityType {
     operator Value() const { return value; }
     static std::optional<EntityType> fromUnderlying(int32_t und) {
         switch (und) {
-        case static_cast<int32_t>(Value::Image):
-            return EntityType(Value::Image);
         case static_cast<int32_t>(Value::PoisoningEffect):
             return EntityType(Value::PoisoningEffect);
         default:
@@ -37,7 +34,7 @@ class EntityType {
     const Value value;
 };
 
-#include "libgamerepo/error.h"
+#include "libgamerepo/deserialization_error.h"
 
 class EntityMetadata {
   private:
@@ -144,7 +141,7 @@ class Entity {
     virtual ~Entity() = default;
 };
 
-class PoisoningEffect : Entity {
+class PoisoningEffect : public Entity {
     friend class GameRepository;
 
   private:
@@ -161,6 +158,9 @@ class PoisoningEffect : Entity {
                     uint32_t damage, uint32_t duration, uint32_t rate)
         : Entity(EntityMetadata(id, EntityType::Value::PoisoningEffect, std::move(name)), std::move(relationships)),
           damage(damage), duration(duration), rate(rate) {}
+    PoisoningEffect(uint32_t id)
+        : Entity(EntityMetadata(id, EntityType::Value::PoisoningEffect, "PoisoningEffect"), std::vector<EntityRelatioship>()),
+          damage(0), duration(0), rate(0) {}
 
     uint32_t getDamage() const { return damage; }
     uint32_t getDuration() const { return duration; }
