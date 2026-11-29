@@ -28,6 +28,9 @@ int main() {
   menu::Theme currentTheme = menu::Theme::Dark;
   menu::ApplyTheme(currentTheme);
 
+  float fontScale = 1.0f;
+  ImGui::GetIO().FontGlobalScale = fontScale;
+
   hierarchy::HierarchyViewModel hierarchyViewModel;
 
   while (!WindowShouldClose() && !exitRequested) {
@@ -36,7 +39,7 @@ int main() {
 
     rlImGuiBegin();
 
-    exitRequested = menu::DrawMenuBar(currentTheme);
+    exitRequested = menu::DrawMenuBar(currentTheme, fontScale);
 
     ImGui::SetNextWindowPos(ImVec2(0.0f, 20.0f));
     ImGui::SetNextWindowSize(
