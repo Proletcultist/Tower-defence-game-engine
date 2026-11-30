@@ -4,9 +4,12 @@
 #include <string>
 #include <variant>
 
-#include "libgamerepo/entity/type.h"
 #include "bsoncxx/types.hpp"
+#include "libgamerepo/entity/type.h"
 
+namespace libgamerepo {
+namespace entity {
+namespace error {
 class MissingField;
 class WrongBsonValueType;
 class WrongEntityTypeValue;
@@ -37,14 +40,15 @@ class WrongEntityRelationKindValue {};
 
 class WrongEntityType {
   private:
-    const EntityType expectedType;
-    const EntityType actualType;
+    const entity::EntityType expectedType;
+    const entity::EntityType actualType;
 
   public:
-    WrongEntityType(EntityType expectedType, EntityType actualType)
+    WrongEntityType(entity::EntityType expectedType,
+                    entity::EntityType actualType)
         : expectedType(expectedType), actualType(actualType) {}
-    EntityType getExpectedType() { return expectedType; }
-    EntityType getActualType() { return actualType; }
+    entity::EntityType getExpectedType() { return expectedType; }
+    entity::EntityType getActualType() { return actualType; }
 };
 
 class FieldDeserializationError {
@@ -60,3 +64,6 @@ class FieldDeserializationError {
     const std::string &getName() const { return name; }
     const EntityDeserializationError &getError() const { return *err; }
 };
+} // namespace error
+} // namespace entity
+} // namespace libgamerepo

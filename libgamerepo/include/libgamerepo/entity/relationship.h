@@ -1,14 +1,16 @@
 #pragma once
 
-#include <string>
 #include <cstdint>
 #include <expected>
+#include <string>
 
-#include "libgamerepo/entity/relationship_kind.h"
-#include "libgamerepo/entity/deserialization_error.h"
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
+#include "libgamerepo/entity/deserialization_error.h"
+#include "libgamerepo/entity/relationship_kind.h"
 
+namespace libgamerepo {
+namespace entity {
 class EntityRelatioship {
   private:
     const EntityRelationshipKind kind;
@@ -24,11 +26,13 @@ class EntityRelatioship {
     EntityRelatioship(EntityRelatioship &&other)
         : kind(other.kind), name(std::move(other.name)), id(other.id) {}
 
-    static std::expected<EntityRelatioship, EntityDeserializationError>
+    static std::expected<EntityRelatioship, error::EntityDeserializationError>
     fromBson(bsoncxx::document::view bson);
     bsoncxx::document::value toBson() const;
 
-    EntityRelationshipKind getKind() const { return kind; }
+    entity::EntityRelationshipKind getKind() const { return kind; }
     const std::string &getName() const { return name; }
     uint32_t getId() const { return id; }
 };
+} // namespace entity
+} // namespace libgamerepo

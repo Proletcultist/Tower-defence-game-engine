@@ -3,16 +3,19 @@
 #include <memory>
 #include <vector>
 
-#include "libgamerepo/entity/metadata.h"
-#include "libgamerepo/entity/relationship.h"
-#include "libgamerepo/entity/deserialization_error.h"
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
+#include "libgamerepo/entity/deserialization_error.h"
+#include "libgamerepo/entity/metadata.h"
+#include "libgamerepo/entity/relationship.h"
+
+namespace libgamerepo {
 
 class GameRepository;
 
+namespace entity {
 class Entity {
-    friend class GameRepository;
+    friend class libgamerepo::GameRepository;
 
   private:
     const EntityMetadata metadata;
@@ -33,3 +36,5 @@ class Entity {
 
     virtual ~Entity() = default;
 };
+} // namespace entity
+} // namespace libgamerepo

@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <optional>
 
+namespace libgamerepo {
+namespace entity {
 class EntityType {
   public:
     enum Value : int32_t {
@@ -25,4 +27,5 @@ class EntityType {
   private:
     const Value value;
 };
-
+} // namespace entity
+} // namespace libgamerepo

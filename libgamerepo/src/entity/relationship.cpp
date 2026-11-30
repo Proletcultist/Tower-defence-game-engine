@@ -2,15 +2,17 @@
 #include <cstdint>
 #include <string>
 
-#include "libgamerepo/entity/relationship.h"
-#include "libgamerepo/entity/relationship_kind.h"
-#include "libgamerepo/bson_utils.h"
 #include "bsoncxx/builder/basic/document.hpp"
-#include "bsoncxx/types.hpp"
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
+#include "bsoncxx/types.hpp"
+#include "libgamerepo/bson_utils.h"
+#include "libgamerepo/entity/relationship.h"
+#include "libgamerepo/entity/relationship_kind.h"
 
-bsoncxx::document::value EntityRelatioship::toBson() const {
+using namespace libgamerepo;
+
+bsoncxx::document::value entity::EntityRelatioship::toBson() const {
     using bsoncxx::builder::basic::kvp;
 
     bsoncxx::types::b_int32 kind{
@@ -22,44 +24,49 @@ bsoncxx::document::value EntityRelatioship::toBson() const {
         kvp("kind", kind), kvp("name", name), kvp("id", id));
 }
 
-std::expected<EntityRelatioship, EntityDeserializationError>
-EntityRelatioship::fromBson(bsoncxx::document::view bson) {
+std::expected<entity::EntityRelatioship,
+              entity::error::EntityDeserializationError>
+entity::EntityRelatioship::fromBson(bsoncxx::document::view bson) {
     auto expected_kind =
-        getBsonFieldValue(bson, "kind")
-            .and_then(getBsonValueAsI32)
-            .transform(EntityRelationshipKind::fromUnderlying)
-            .and_then([](std::optional<EntityRelationshipKind> maybe_kind)
-                          -> std::expected<EntityRelationshipKind,
-                                           EntityDeserializationError> {
-                if (!maybe_kind) {
-                    return std::unexpected(WrongEntityRelationKindValue());
-                } else {
-                    return *maybe_kind;
-                }
-            })
-            .transform_error(addFieldNameContext("kind"));
+        bsonutils::getBsonFieldValue(bson, "kind")
+            .and_then(bsonutils::getBsonValueAsI32)
+            .transform(entity::EntityRelationshipKind::fromUnderlying)
+            .and_then(
+                [](std::optional<entity::EntityRelationshipKind> maybe_kind)
+                    -> std::expected<
+                        entity::EntityRelationshipKind,
+                        entity::error::EntityDeserializationError> {
+                    if (!maybe_kind) {
+                        return std::unexpected(
+                            entity::error::WrongEntityRelationKindValue());
+                    } else {
+                        return *maybe_kind;
+                    }
+                })
+            .transform_error(bsonutils::addFieldNameContext("kind"));
     if (!expected_kind) {
         return std::unexpected(std::move(expected_kind).error());
     }
-    EntityRelationshipKind kind = *expected_kind;
+    entity::EntityRelationshipKind kind = *expected_kind;
 
-    auto expected_name = getBsonFieldValue(bson, "name")
-                             .and_then(getBsonValueAsString)
-                             .transform_error(addFieldNameContext("name"));
+    auto expected_name =
+        bsonutils::getBsonFieldValue(bson, "name")
+            .and_then(bsonutils::getBsonValueAsString)
+            .transform_error(bsonutils::addFieldNameContext("name"));
     if (!expected_name) {
         return std::unexpected(std::move(expected_name).error());
     }
     std::string name = *expected_name;
 
     auto expected_id =
-        getBsonFieldValue(bson, "id")
-            .and_then(getBsonValueAsI32)
+        bsonutils::getBsonFieldValue(bson, "id")
+            .and_then(bsonutils::getBsonValueAsI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
-            .transform_error(addFieldNameContext("id"));
+            .transform_error(bsonutils::addFieldNameContext("id"));
     if (!expected_id) {
         return std::unexpected(std::move(expected_id).error());
     }
     uint32_t id = *expected_id;
 
-    return EntityRelatioship(kind, std::move(name), id);
+    return entity::EntityRelatioship(kind, std::move(name), id);
 }

@@ -1,22 +1,25 @@
 #pragma once
 
-#include <vector>
 #include <expected>
+#include <vector>
 
+#include "bsoncxx/document/view.hpp"
 #include "libgamerepo/entity/metadata.h"
 #include "libgamerepo/entity/relationship.h"
-#include "bsoncxx/document/view.hpp"
+
+namespace libgamerepo {
 
 class GameRepository;
 
+namespace entity {
 class EntityIndexEntry {
-    friend class GameRepository;
+    friend class libgamerepo::GameRepository;
 
   private:
     const EntityMetadata metadata;
     const std::vector<EntityRelatioship> relationships;
 
-    static std::expected<EntityIndexEntry, EntityDeserializationError>
+    static std::expected<EntityIndexEntry, error::EntityDeserializationError>
     fromBson(bsoncxx::document::view bson);
 
   protected:
@@ -31,3 +34,5 @@ class EntityIndexEntry {
         return relationships;
     }
 };
+} // namespace entity
+} // namespace libgamerepo

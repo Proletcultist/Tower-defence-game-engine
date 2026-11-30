@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <optional>
 
+namespace libgamerepo {
+namespace entity {
 class EntityRelationshipKind {
   public:
     enum class Value : int32_t {
@@ -35,3 +37,5 @@ class EntityRelationshipKind {
   private:
     const Value value;
 };
+} // namespace entity
+} // namespace libgamerepo

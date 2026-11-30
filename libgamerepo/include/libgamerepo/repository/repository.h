@@ -7,10 +7,10 @@
 #include <memory>
 #include <unordered_map>
 
+#include "bsoncxx/document/value.hpp"
 #include "libgamerepo/entity/entity.h"
 #include "libgamerepo/entity/index_entry.h"
 #include "libgamerepo/repository/repository_error.h"
-#include "bsoncxx/document/value.hpp"
 
 // Entities bson structure:
 // {
@@ -20,6 +20,7 @@
 //   ],
 // }
 
+namespace libgamerepo {
 class GameRepository {
   private:
     static constexpr char REPOSITORY_FILENAME[] = "project.tdg";
@@ -40,10 +41,10 @@ class GameRepository {
     static std::expected<GameRepository, GameRepositoryCreationError>
     create(std::filesystem::path root_path);
 
-    std::unordered_map<uint32_t, EntityIndexEntry> getIndex();
+    std::unordered_map<uint32_t, entity::EntityIndexEntry> getIndex();
 
     template <class T>
-        requires std::derived_from<T, Entity>
+        requires std::derived_from<T, entity::Entity>
     std::expected<std::unique_ptr<T>, GameRepositoryReadingError>
     readEntity(uint32_t id) const {
         if (!buffer.contains(id)) {
@@ -61,7 +62,7 @@ class GameRepository {
     }
 
     template <class T>
-        requires std::derived_from<T, Entity>
+        requires std::derived_from<T, entity::Entity>
     std::unique_ptr<T> createEntity() {
         std::unique_ptr<T> ret = std::make_unique<T>(T(next_id));
 
@@ -73,6 +74,7 @@ class GameRepository {
     }
 
     std::expected<void, NoSuchEntity> removeEntity(uint32_t id);
-    std::expected<void, NoSuchEntity> writeEntity(const Entity &entity);
+    std::expected<void, NoSuchEntity> writeEntity(const entity::Entity &entity);
     std::expected<void, FilesystemError> flush() const;
 };
+} // namespace libgamerepo

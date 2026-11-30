@@ -5,55 +5,63 @@
 #include <string>
 
 #include "bsoncxx/builder/basic/array.hpp"
-#include "libgamerepo/entity/deserialization_error.h"
+#include "bsoncxx/document/element.hpp"
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
 #include "bsoncxx/types.hpp"
 #include "bsoncxx/types/bson_value/view.hpp"
-#include "bsoncxx/document/element.hpp"
+#include "libgamerepo/entity/deserialization_error.h"
 
+namespace libgamerepo {
+namespace bsonutils {
 static std::expected<bsoncxx::types::bson_value::view,
-                     EntityDeserializationError>
+                     entity::error::EntityDeserializationError>
 getBsonFieldValue(bsoncxx::document::view bson, std::string fieldname) {
     bsoncxx::document::element elem = bson[fieldname];
     if (!elem) {
-        return std::unexpected(MissingField());
+        return std::unexpected(entity::error::MissingField());
     } else {
         return elem.get_value();
     }
 }
 
-static std::expected<int32_t, EntityDeserializationError>
+static std::expected<int32_t, entity::error::EntityDeserializationError>
 getBsonValueAsI32(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_int32) {
-        return std::unexpected(WrongBsonValueType(bsoncxx::type::k_int32));
+        return std::unexpected(
+            entity::error::WrongBsonValueType(bsoncxx::type::k_int32));
     } else {
         return val.get_int32();
     }
 }
 
-static std::expected<std::string, EntityDeserializationError>
+static std::expected<std::string, entity::error::EntityDeserializationError>
 getBsonValueAsString(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_string) {
-        return std::unexpected(WrongBsonValueType(bsoncxx::type::k_string));
+        return std::unexpected(
+            entity::error::WrongBsonValueType(bsoncxx::type::k_string));
     } else {
         return std::string(val.get_string());
     }
 }
 
-static std::expected<bsoncxx::document::view, EntityDeserializationError>
+static std::expected<bsoncxx::document::view,
+                     entity::error::EntityDeserializationError>
 getBsonValueAsBsonDocument(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_document) {
-        return std::unexpected(WrongBsonValueType(bsoncxx::type::k_document));
+        return std::unexpected(
+            entity::error::WrongBsonValueType(bsoncxx::type::k_document));
     } else {
         return val.get_document();
     }
 }
 
-static std::expected<bsoncxx::array::view, EntityDeserializationError>
+static std::expected<bsoncxx::array::view,
+                     entity::error::EntityDeserializationError>
 getBsonValueAsBsonArray(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_array) {
-        return std::unexpected(WrongBsonValueType(bsoncxx::type::k_array));
+        return std::unexpected(
+            entity::error::WrongBsonValueType(bsoncxx::type::k_array));
     } else {
         return val.get_array();
     }
@@ -61,11 +69,12 @@ getBsonValueAsBsonArray(bsoncxx::types::bson_value::view val) {
 
 template <class T, class F> static auto foldBsonArrayToVector(F deserializer) {
     return [deserializer](bsoncxx::array::view arr)
-               -> std::expected<std::vector<T>, EntityDeserializationError> {
+               -> std::expected<std::vector<T>,
+                                entity::error::EntityDeserializationError> {
         std::vector<T> ret;
         for (bsoncxx::array::element el : arr) {
-            std::expected<T, EntityDeserializationError> expected_val =
-                deserializer(el.get_value());
+            std::expected<T, entity::error::EntityDeserializationError>
+                expected_val = deserializer(el.get_value());
             if (!expected_val) {
                 return std::unexpected(std::move(expected_val).error());
             }
@@ -76,8 +85,10 @@ template <class T, class F> static auto foldBsonArrayToVector(F deserializer) {
 }
 
 static auto addFieldNameContext(std::string name) {
-    return
-        [name](EntityDeserializationError err) -> EntityDeserializationError {
-            return FieldDeserializationError(name, std::move(err));
-        };
+    return [name](entity::error::EntityDeserializationError err)
+               -> entity::error::EntityDeserializationError {
+        return entity::error::FieldDeserializationError(name, std::move(err));
+    };
 }
+} // namespace bsonutils
+} // namespace libgamerepo

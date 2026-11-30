@@ -15,6 +15,8 @@
 #include "libgamerepo/repository/repository.h"
 #include "libgamerepo/repository/repository_error.h"
 
+using namespace libgamerepo;
+
 std::expected<GameRepository, GameRepositoryCreationError>
 GameRepository::create(std::filesystem::path root_path) {
     std::error_code err;
@@ -89,7 +91,7 @@ std::expected<void, NoSuchEntity> GameRepository::removeEntity(uint32_t id) {
 }
 
 std::expected<void, NoSuchEntity>
-GameRepository::writeEntity(const Entity &entity) {
+GameRepository::writeEntity(const entity::Entity &entity) {
     uint32_t id = entity.getMetadata().getId();
 
     if (!buffer.contains(id)) {

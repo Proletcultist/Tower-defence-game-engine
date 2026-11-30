@@ -1,14 +1,16 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 #include <expected>
+#include <string>
 
-#include "libgamerepo/entity/type.h"
-#include "libgamerepo/entity/deserialization_error.h"
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
+#include "libgamerepo/entity/deserialization_error.h"
+#include "libgamerepo/entity/type.h"
 
+namespace libgamerepo {
+namespace entity {
 class EntityMetadata {
   private:
     const uint32_t id;
@@ -23,7 +25,7 @@ class EntityMetadata {
     EntityMetadata(EntityMetadata &&other)
         : id(other.id), type(other.type), name(std::move(other.name)) {}
 
-    static std::expected<EntityMetadata, EntityDeserializationError>
+    static std::expected<EntityMetadata, error::EntityDeserializationError>
     fromBson(bsoncxx::document::view bson);
     bsoncxx::document::value toBson() const;
 
@@ -31,3 +33,5 @@ class EntityMetadata {
     EntityType getType() const { return type; }
     const std::string &getName() const { return name; }
 };
+} // namespace entity
+} // namespace libgamerepo
