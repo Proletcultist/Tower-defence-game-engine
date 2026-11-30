@@ -5,18 +5,12 @@
 #include <expected>
 #include <filesystem>
 #include <memory>
-#include <optional>
 #include <unordered_map>
 
+#include "libgamerepo/entity/entity.h"
+#include "libgamerepo/entity/index_entry.h"
+#include "libgamerepo/repository/repository_error.h"
 #include "bsoncxx/document/value.hpp"
-#include "libgamerepo/entity.h"
-#include "libgamerepo/repository_error.h"
-
-// What we need:
-// - Read entity and all of its' components by id
-// - Find candidates for the relation
-// - Find all entities of some type
-// - Write entities (with bufferization + flushing)
 
 // Entities bson structure:
 // {

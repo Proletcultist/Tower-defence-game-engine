@@ -11,9 +11,9 @@
 #include "bsoncxx/builder/basic/document.hpp"
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/types.hpp"
-#include "libgamerepo/entity.h"
-#include "libgamerepo/repository.h"
-#include "libgamerepo/repository_error.h"
+#include "libgamerepo/entity/entity.h"
+#include "libgamerepo/repository/repository.h"
+#include "libgamerepo/repository/repository_error.h"
 
 std::expected<GameRepository, GameRepositoryCreationError>
 GameRepository::create(std::filesystem::path root_path) {

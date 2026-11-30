@@ -1,8 +1,10 @@
 #pragma once
 
-#include "libgamerepo/deserialization_error.h"
+#include <cstdint>
 #include <system_error>
 #include <variant>
+
+#include "libgamerepo/entity/deserialization_error.h"
 
 class DirectoryDoesntExist {};
 class FilesystemError {

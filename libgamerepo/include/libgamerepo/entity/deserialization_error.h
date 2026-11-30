@@ -1,8 +1,10 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <variant>
 
+#include "libgamerepo/entity/type.h"
 #include "bsoncxx/types.hpp"
 
 class MissingField;
@@ -15,8 +17,6 @@ typedef std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
                      FieldDeserializationError, WrongEntityType,
                      WrongEntityRelationKindValue>
     EntityDeserializationError;
-
-#include "libgamerepo/entity.h"
 
 class MissingField {};
 
