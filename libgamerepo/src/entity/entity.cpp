@@ -13,7 +13,7 @@ bsoncxx::document::value entity::Entity::toBson() const {
     bsoncxx::document::value metadata = getMetadata().toBson();
 
     bsoncxx::builder::basic::array relationships_builder;
-    for (const entity::EntityRelatioship &rel : getRelationships()) {
+    for (const EntityRelatioship &rel : getRelationships()) {
         relationships_builder.append(rel.toBson());
     }
     bsoncxx::array::value relationships = relationships_builder.extract();

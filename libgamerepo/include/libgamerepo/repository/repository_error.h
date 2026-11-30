@@ -7,6 +7,8 @@
 #include "libgamerepo/entity/deserialization_error.h"
 
 namespace libgamerepo {
+namespace repository {
+namespace error {
 class DirectoryDoesntExist {};
 class FilesystemError {
   private:
@@ -33,4 +35,6 @@ typedef std::variant<DirectoryDoesntExist, FilesystemError,
 
 typedef std::variant<NoSuchEntity, entity::error::EntityDeserializationError>
     GameRepositoryReadingError;
+} // namespace error
+} // namespace repository
 } // namespace libgamerepo

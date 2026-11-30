@@ -41,14 +41,12 @@ entity::EntityMetadata::fromBson(bsoncxx::document::view bson) {
     auto expected_type =
         bsonutils::getBsonFieldValue(bson, "type")
             .and_then(bsonutils::getBsonValueAsI32)
-            .transform(entity::EntityType::fromUnderlying)
-            .and_then([](std::optional<entity::EntityType> maybe_type)
-                          -> std::expected<
-                              entity::EntityType,
-                              entity::error::EntityDeserializationError> {
+            .transform(EntityType::fromUnderlying)
+            .and_then([](std::optional<EntityType> maybe_type)
+                          -> std::expected<EntityType,
+                                           error::EntityDeserializationError> {
                 if (!maybe_type) {
-                    return std::unexpected(
-                        entity::error::WrongEntityTypeValue());
+                    return std::unexpected(error::WrongEntityTypeValue());
                 } else {
                     return *maybe_type;
                 }
@@ -57,7 +55,7 @@ entity::EntityMetadata::fromBson(bsoncxx::document::view bson) {
     if (!expected_type) {
         return std::unexpected(std::move(expected_type).error());
     }
-    entity::EntityType type = *expected_type;
+    EntityType type = *expected_type;
 
     auto expected_name =
         bsonutils::getBsonFieldValue(bson, "name")
@@ -68,5 +66,5 @@ entity::EntityMetadata::fromBson(bsoncxx::document::view bson) {
     }
     std::string name = *expected_name;
 
-    return entity::EntityMetadata(id, type, std::move(name));
+    return EntityMetadata(id, type, std::move(name));
 }

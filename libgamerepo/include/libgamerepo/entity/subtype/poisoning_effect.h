@@ -15,12 +15,14 @@
 
 namespace libgamerepo {
 
+namespace repository {
 class GameRepository;
+}
 
 namespace entity {
 namespace subtype {
 class PoisoningEffect : public Entity {
-    friend class libgamerepo::GameRepository;
+    friend class repository::GameRepository;
 
   private:
     const uint32_t damage;

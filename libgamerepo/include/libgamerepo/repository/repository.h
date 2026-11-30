@@ -21,6 +21,7 @@
 // }
 
 namespace libgamerepo {
+namespace repository {
 class GameRepository {
   private:
     static constexpr char REPOSITORY_FILENAME[] = "project.tdg";
@@ -38,17 +39,17 @@ class GameRepository {
 
   public:
     static GameRepository open(std::filesystem::path root_path);
-    static std::expected<GameRepository, GameRepositoryCreationError>
+    static std::expected<GameRepository, error::GameRepositoryCreationError>
     create(std::filesystem::path root_path);
 
     std::unordered_map<uint32_t, entity::EntityIndexEntry> getIndex();
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    std::expected<std::unique_ptr<T>, GameRepositoryReadingError>
+    std::expected<std::unique_ptr<T>, error::GameRepositoryReadingError>
     readEntity(uint32_t id) const {
         if (!buffer.contains(id)) {
-            return std::unexpected(NoSuchEntity(id));
+            return std::unexpected(error::NoSuchEntity(id));
         }
 
         bsoncxx::document::view bson = buffer.at(id).view();
@@ -73,8 +74,10 @@ class GameRepository {
         return ret;
     }
 
-    std::expected<void, NoSuchEntity> removeEntity(uint32_t id);
-    std::expected<void, NoSuchEntity> writeEntity(const entity::Entity &entity);
-    std::expected<void, FilesystemError> flush() const;
+    std::expected<void, error::NoSuchEntity> removeEntity(uint32_t id);
+    std::expected<void, error::NoSuchEntity>
+    writeEntity(const entity::Entity &entity);
+    std::expected<void, error::FilesystemError> flush() const;
 };
+} // namespace repository
 } // namespace libgamerepo

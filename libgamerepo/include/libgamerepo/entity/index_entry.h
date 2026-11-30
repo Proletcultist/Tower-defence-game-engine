@@ -9,11 +9,13 @@
 
 namespace libgamerepo {
 
+namespace repository {
 class GameRepository;
+}
 
 namespace entity {
 class EntityIndexEntry {
-    friend class libgamerepo::GameRepository;
+    friend class repository::GameRepository;
 
   private:
     const EntityMetadata metadata;

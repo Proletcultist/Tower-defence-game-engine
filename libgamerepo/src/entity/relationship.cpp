@@ -30,24 +30,22 @@ entity::EntityRelatioship::fromBson(bsoncxx::document::view bson) {
     auto expected_kind =
         bsonutils::getBsonFieldValue(bson, "kind")
             .and_then(bsonutils::getBsonValueAsI32)
-            .transform(entity::EntityRelationshipKind::fromUnderlying)
-            .and_then(
-                [](std::optional<entity::EntityRelationshipKind> maybe_kind)
-                    -> std::expected<
-                        entity::EntityRelationshipKind,
-                        entity::error::EntityDeserializationError> {
-                    if (!maybe_kind) {
-                        return std::unexpected(
-                            entity::error::WrongEntityRelationKindValue());
-                    } else {
-                        return *maybe_kind;
-                    }
-                })
+            .transform(EntityRelationshipKind::fromUnderlying)
+            .and_then([](std::optional<EntityRelationshipKind> maybe_kind)
+                          -> std::expected<EntityRelationshipKind,
+                                           error::EntityDeserializationError> {
+                if (!maybe_kind) {
+                    return std::unexpected(
+                        error::WrongEntityRelationKindValue());
+                } else {
+                    return *maybe_kind;
+                }
+            })
             .transform_error(bsonutils::addFieldNameContext("kind"));
     if (!expected_kind) {
         return std::unexpected(std::move(expected_kind).error());
     }
-    entity::EntityRelationshipKind kind = *expected_kind;
+    EntityRelationshipKind kind = *expected_kind;
 
     auto expected_name =
         bsonutils::getBsonFieldValue(bson, "name")
@@ -68,5 +66,5 @@ entity::EntityRelatioship::fromBson(bsoncxx::document::view bson) {
     }
     uint32_t id = *expected_id;
 
-    return entity::EntityRelatioship(kind, std::move(name), id);
+    return EntityRelatioship(kind, std::move(name), id);
 }
