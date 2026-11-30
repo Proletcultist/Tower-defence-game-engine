@@ -1,34 +1,35 @@
-#include <fstream>
-#include <filesystem>
-#include <expected>
-#include <system_error>
-#include <unordered_map>
 #include <cerrno>
+#include <expected>
+#include <filesystem>
+#include <fstream>
 #include <ios>
 #include <memory>
+#include <system_error>
+#include <unordered_map>
 
 #include "bsoncxx/builder/basic/array.hpp"
 #include "bsoncxx/builder/basic/document.hpp"
-#include "bsoncxx/types.hpp"
 #include "bsoncxx/document/value.hpp"
+#include "bsoncxx/types.hpp"
+#include "libgamerepo/entity.h"
 #include "libgamerepo/repository.h"
 #include "libgamerepo/repository_error.h"
-#include "libgamerepo/entity.h"
 
-std::expected<GameRepository, GameRepositoryCreationError> GameRepository::create(std::filesystem::path root_path) {
+std::expected<GameRepository, GameRepositoryCreationError>
+GameRepository::create(std::filesystem::path root_path) {
     std::error_code err;
 
     if (!std::filesystem::exists(root_path, err)) {
         if (err) {
             return std::unexpected(FilesystemError(err));
         } else {
-            return std::unexpected(DirectoryDoesntExist()); 
+            return std::unexpected(DirectoryDoesntExist());
         }
     } else if (!std::filesystem::is_directory(root_path, err)) {
         if (err) {
             return std::unexpected(FilesystemError(err));
         } else {
-            return std::unexpected(NotADirectory()); 
+            return std::unexpected(NotADirectory());
         }
     } else if (!std::filesystem::is_empty(root_path)) {
         if (err) {
@@ -38,7 +39,8 @@ std::expected<GameRepository, GameRepositoryCreationError> GameRepository::creat
         }
     }
 
-    GameRepository rep = GameRepository(std::unordered_map<uint32_t, bsoncxx::document::value>(), 0, root_path);
+    GameRepository rep = GameRepository(
+        std::unordered_map<uint32_t, bsoncxx::document::value>(), 0, root_path);
 
     // Flush the empty repository, so the file with it is created
     auto flush_res = rep.flush();
@@ -49,25 +51,9 @@ std::expected<GameRepository, GameRepositoryCreationError> GameRepository::creat
     return std::move(rep);
 }
 
-std::unique_ptr<Entity> GameRepository::createEntity(EntityType type) {
-    std::unique_ptr<Entity> ret;
-
-    switch (type) {
-        case EntityType::PoisoningEffect:
-            ret = std::make_unique<PoisoningEffect>(PoisoningEffect(next_id));
-            break;
-    }
-    
-    buffer.emplace(next_id, ret->toBson());
-
-    next_id++;
-
-    return ret;
-}
-
 std::expected<void, FilesystemError> GameRepository::flush() const {
     using bsoncxx::builder::basic::kvp;
-    
+
     bsoncxx::types::b_int32 next_id{std::bit_cast<int32_t>(this->next_id)};
 
     bsoncxx::builder::basic::array entities_builder;
@@ -76,18 +62,42 @@ std::expected<void, FilesystemError> GameRepository::flush() const {
     }
     bsoncxx::array::value entities = entities_builder.extract();
 
-    bsoncxx::document::value bson = bsoncxx::builder::basic::make_document(kvp("next_id", next_id), kvp("entities", entities));
+    bsoncxx::document::value bson = bsoncxx::builder::basic::make_document(
+        kvp("next_id", next_id), kvp("entities", entities));
 
     std::ofstream file;
     file.exceptions(std::ios::failbit | std::ios::badbit);
     try {
         file.open(root_path / REPOSITORY_FILENAME, std::ios::binary);
-        file.write(reinterpret_cast<const char*>(bson.data()), static_cast<std::streamsize>(bson.size()));
+        file.write(reinterpret_cast<const char *>(bson.data()),
+                   static_cast<std::streamsize>(bson.size()));
         file.close();
-    } catch (const std::ios_base::failure& e) {
+    } catch (const std::ios_base::failure &e) {
         return std::unexpected(FilesystemError(e.code()));
     }
 
     return {};
 }
 
+std::expected<void, NoSuchEntity> GameRepository::removeEntity(uint32_t id) {
+    if (!buffer.contains(id)) {
+        return std::unexpected(NoSuchEntity(id));
+    }
+    buffer.erase(id);
+
+    return {};
+}
+
+std::expected<void, NoSuchEntity>
+GameRepository::writeEntity(const Entity &entity) {
+    uint32_t id = entity.getMetadata().getId();
+
+    if (!buffer.contains(id)) {
+        return std::unexpected(NoSuchEntity(id));
+    }
+
+    buffer.erase(id);
+    buffer.emplace(id, entity.toBson());
+
+    return {};
+}

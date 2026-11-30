@@ -1,18 +1,32 @@
 #pragma once
 
-#include <variant>
+#include "libgamerepo/deserialization_error.h"
 #include <system_error>
+#include <variant>
 
 class DirectoryDoesntExist {};
 class FilesystemError {
   private:
     const std::error_code code;
-  public:
 
+  public:
     FilesystemError(std::error_code code) : code(code) {}
     std::error_code getCode() const { return code; }
 };
 class NonEmptyProjectDirectory {};
 class NotADirectory {};
+class NoSuchEntity {
+  private:
+    const uint32_t id;
 
-typedef std::variant<DirectoryDoesntExist, FilesystemError, NonEmptyProjectDirectory, NotADirectory> GameRepositoryCreationError;
+  public:
+    NoSuchEntity(uint32_t id) : id(id) {}
+    uint32_t getId() const { return id; }
+};
+
+typedef std::variant<DirectoryDoesntExist, FilesystemError,
+                     NonEmptyProjectDirectory, NotADirectory>
+    GameRepositoryCreationError;
+
+typedef std::variant<NoSuchEntity, EntityDeserializationError>
+    GameRepositoryReadingError;

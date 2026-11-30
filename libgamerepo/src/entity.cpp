@@ -9,8 +9,8 @@
 #include "bsoncxx/document/view.hpp"
 #include "bsoncxx/types.hpp"
 #include "bsoncxx/types/bson_value/view.hpp"
-#include "libgamerepo/entity.h"
 #include "libgamerepo/deserialization_error.h"
+#include "libgamerepo/entity.h"
 
 static std::expected<bsoncxx::types::bson_value::view,
                      EntityDeserializationError>
@@ -64,7 +64,8 @@ template <class T, class F> static auto foldBsonArrayToVector(F deserializer) {
                -> std::expected<std::vector<T>, EntityDeserializationError> {
         std::vector<T> ret;
         for (bsoncxx::array::element el : arr) {
-            std::expected<T, EntityDeserializationError> expected_val = deserializer(el.get_value());
+            std::expected<T, EntityDeserializationError> expected_val =
+                deserializer(el.get_value());
             if (!expected_val) {
                 return std::unexpected(std::move(expected_val).error());
             }
@@ -116,7 +117,8 @@ bsoncxx::document::value Entity::toBson() const {
     }
     bsoncxx::array::value relationships = relationships_builder.extract();
 
-    return bsoncxx::builder::basic::make_document(kvp("metadata", metadata), kvp("relationships", relationships));
+    return bsoncxx::builder::basic::make_document(
+        kvp("metadata", metadata), kvp("relationships", relationships));
 }
 
 bsoncxx::document::value PoisoningEffect::toBson() const {
@@ -135,34 +137,38 @@ bsoncxx::document::value PoisoningEffect::toBson() const {
 
 std::expected<EntityMetadata, EntityDeserializationError>
 EntityMetadata::fromBson(bsoncxx::document::view bson) {
-    auto expected_id = getBsonFieldValue(bson, "id")
-                        .and_then(getBsonValueAsI32)
-                        .transform([](int32_t val){ return std::bit_cast<uint32_t>(val); })
-                        .transform_error(addFieldNameContext("id"));
+    auto expected_id =
+        getBsonFieldValue(bson, "id")
+            .and_then(getBsonValueAsI32)
+            .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
+            .transform_error(addFieldNameContext("id"));
     if (!expected_id) {
         return std::unexpected(std::move(expected_id).error());
     }
     uint32_t id = *expected_id;
 
-    auto expected_type = getBsonFieldValue(bson, "type")
-                         .and_then(getBsonValueAsI32)
-                         .transform(EntityType::fromUnderlying)
-                         .and_then([](std::optional<EntityType> maybe_type) -> std::expected<EntityType, EntityDeserializationError>{
-                            if (!maybe_type) {
-                                return std::unexpected(WrongEntityTypeValue());
-                            } else {
-                                return *maybe_type;
-                            }
-                         })
-                          .transform_error(addFieldNameContext("type"));
+    auto expected_type =
+        getBsonFieldValue(bson, "type")
+            .and_then(getBsonValueAsI32)
+            .transform(EntityType::fromUnderlying)
+            .and_then(
+                [](std::optional<EntityType> maybe_type)
+                    -> std::expected<EntityType, EntityDeserializationError> {
+                    if (!maybe_type) {
+                        return std::unexpected(WrongEntityTypeValue());
+                    } else {
+                        return *maybe_type;
+                    }
+                })
+            .transform_error(addFieldNameContext("type"));
     if (!expected_type) {
         return std::unexpected(std::move(expected_type).error());
     }
     EntityType type = *expected_type;
 
     auto expected_name = getBsonFieldValue(bson, "name")
-                            .and_then(getBsonValueAsString)
-                            .transform_error(addFieldNameContext("name"));
+                             .and_then(getBsonValueAsString)
+                             .transform_error(addFieldNameContext("name"));
     if (!expected_name) {
         return std::unexpected(std::move(expected_name).error());
     }
@@ -173,34 +179,38 @@ EntityMetadata::fromBson(bsoncxx::document::view bson) {
 
 std::expected<EntityRelatioship, EntityDeserializationError>
 EntityRelatioship::fromBson(bsoncxx::document::view bson) {
-    auto expected_kind = getBsonFieldValue(bson, "kind")
-                            .and_then(getBsonValueAsI32)
-                            .transform(EntityRelationshipKind::fromUnderlying)
-                            .and_then([](std::optional<EntityRelationshipKind> maybe_kind) -> std::expected<EntityRelationshipKind, EntityDeserializationError> {
-                                if (!maybe_kind) {
-                                    return std::unexpected(WrongEntityRelationKindValue());
-                                } else {
-                                    return *maybe_kind;
-                                }
-                            })
-                          .transform_error(addFieldNameContext("kind"));
+    auto expected_kind =
+        getBsonFieldValue(bson, "kind")
+            .and_then(getBsonValueAsI32)
+            .transform(EntityRelationshipKind::fromUnderlying)
+            .and_then([](std::optional<EntityRelationshipKind> maybe_kind)
+                          -> std::expected<EntityRelationshipKind,
+                                           EntityDeserializationError> {
+                if (!maybe_kind) {
+                    return std::unexpected(WrongEntityRelationKindValue());
+                } else {
+                    return *maybe_kind;
+                }
+            })
+            .transform_error(addFieldNameContext("kind"));
     if (!expected_kind) {
         return std::unexpected(std::move(expected_kind).error());
     }
     EntityRelationshipKind kind = *expected_kind;
 
     auto expected_name = getBsonFieldValue(bson, "name")
-                            .and_then(getBsonValueAsString)
-                            .transform_error(addFieldNameContext("name"));
+                             .and_then(getBsonValueAsString)
+                             .transform_error(addFieldNameContext("name"));
     if (!expected_name) {
         return std::unexpected(std::move(expected_name).error());
     }
     std::string name = *expected_name;
 
-    auto expected_id = getBsonFieldValue(bson, "id")
-                        .and_then(getBsonValueAsI32)
-                        .transform([](int32_t val){ return std::bit_cast<uint32_t>(val); })
-                        .transform_error(addFieldNameContext("id"));
+    auto expected_id =
+        getBsonFieldValue(bson, "id")
+            .and_then(getBsonValueAsI32)
+            .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
+            .transform_error(addFieldNameContext("id"));
     if (!expected_id) {
         return std::unexpected(std::move(expected_id).error());
     }
@@ -211,63 +221,64 @@ EntityRelatioship::fromBson(bsoncxx::document::view bson) {
 
 std::expected<PoisoningEffect, EntityDeserializationError>
 PoisoningEffect::fromBson(bsoncxx::document::view bson) {
-    auto expected_metadata = getBsonFieldValue(bson, "metadata")
-                            .and_then(getBsonValueAsBsonDocument)
-                            .and_then(EntityMetadata::fromBson)
-                            .transform_error(addFieldNameContext("metadata"));
+    auto expected_metadata =
+        getBsonFieldValue(bson, "metadata")
+            .and_then(getBsonValueAsBsonDocument)
+            .and_then(EntityMetadata::fromBson)
+            .transform_error(addFieldNameContext("metadata"));
     if (!expected_metadata) {
         return std::unexpected(std::move(expected_metadata).error());
     }
     EntityMetadata metadata = std::move(*expected_metadata);
     if (metadata.getType() != EntityType::Value::PoisoningEffect) {
-        return std::unexpected(WrongEntityType(EntityType::Value::PoisoningEffect));
+        return std::unexpected(
+            WrongEntityType(EntityType::PoisoningEffect, metadata.getType()));
     }
 
-    auto expected_relationships = getBsonFieldValue(bson, "relationships")
-                                    .and_then(getBsonValueAsBsonArray)
-                                    .and_then(foldBsonArrayToVector<EntityRelatioship>([](bsoncxx::types::bson_value::view val){
-                                        return getBsonValueAsBsonDocument(val)
-                                                .and_then(EntityRelatioship::fromBson);
-                                    }))
-                                    .transform_error(addFieldNameContext("relationships"));
+    auto expected_relationships =
+        getBsonFieldValue(bson, "relationships")
+            .and_then(getBsonValueAsBsonArray)
+            .and_then(foldBsonArrayToVector<EntityRelatioship>(
+                [](bsoncxx::types::bson_value::view val) {
+                    return getBsonValueAsBsonDocument(val).and_then(
+                        EntityRelatioship::fromBson);
+                }))
+            .transform_error(addFieldNameContext("relationships"));
     if (!expected_relationships) {
         return std::unexpected(std::move(expected_relationships).error());
     }
     std::vector<EntityRelatioship> relationships = *expected_relationships;
 
-    auto expected_damage = getBsonFieldValue(bson, "damage")
-                           .and_then(getBsonValueAsI32)
-                           .transform([](int32_t val){ return std::bit_cast<uint32_t>(val); })
-                           .transform_error(addFieldNameContext("damage"));
+    auto expected_damage =
+        getBsonFieldValue(bson, "damage")
+            .and_then(getBsonValueAsI32)
+            .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
+            .transform_error(addFieldNameContext("damage"));
     if (!expected_damage) {
         return std::unexpected(std::move(expected_damage).error());
     }
     uint32_t damage = *expected_damage;
 
-    auto expected_duration = getBsonFieldValue(bson, "duration")
-                           .and_then(getBsonValueAsI32)
-                           .transform([](int32_t val){ return std::bit_cast<uint32_t>(val); })
-                           .transform_error(addFieldNameContext("duration"));
+    auto expected_duration =
+        getBsonFieldValue(bson, "duration")
+            .and_then(getBsonValueAsI32)
+            .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
+            .transform_error(addFieldNameContext("duration"));
     if (!expected_duration) {
         return std::unexpected(std::move(expected_duration).error());
     }
     uint32_t duration = *expected_duration;
 
-    auto expected_rate = getBsonFieldValue(bson, "rate")
-                           .and_then(getBsonValueAsI32)
-                           .transform([](int32_t val){ return std::bit_cast<uint32_t>(val); })
-                           .transform_error(addFieldNameContext("rate"));
+    auto expected_rate =
+        getBsonFieldValue(bson, "rate")
+            .and_then(getBsonValueAsI32)
+            .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
+            .transform_error(addFieldNameContext("rate"));
     if (!expected_rate) {
         return std::unexpected(std::move(expected_rate).error());
     }
     uint32_t rate = *expected_rate;
 
-    return PoisoningEffect(
-        metadata.getId(),
-        std::move(metadata.getName()),
-        std::move(relationships),
-        damage,
-        duration,
-        rate
-    );
+    return PoisoningEffect(metadata.getId(), std::move(metadata.getName()),
+                           std::move(relationships), damage, duration, rate);
 }

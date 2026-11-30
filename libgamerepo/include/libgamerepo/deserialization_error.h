@@ -4,7 +4,6 @@
 #include <variant>
 
 #include "bsoncxx/types.hpp"
-#include "libgamerepo/entity.h"
 
 class MissingField;
 class WrongBsonValueType;
@@ -13,8 +12,11 @@ class WrongEntityRelationKindValue;
 class FieldDeserializationError;
 class WrongEntityType;
 typedef std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
-                     FieldDeserializationError, WrongEntityType, WrongEntityRelationKindValue>
+                     FieldDeserializationError, WrongEntityType,
+                     WrongEntityRelationKindValue>
     EntityDeserializationError;
+
+#include "libgamerepo/entity.h"
 
 class MissingField {};
 
@@ -35,13 +37,14 @@ class WrongEntityRelationKindValue {};
 
 class WrongEntityType {
   private:
-    const EntityType expected_type;
+    const EntityType expectedType;
+    const EntityType actualType;
 
   public:
-    WrongEntityType(EntityType expected_type)
-        : expected_type(expected_type) {}
-
-    const EntityType &getExpectedType() const { return expected_type; }
+    WrongEntityType(EntityType expectedType, EntityType actualType)
+        : expectedType(expectedType), actualType(actualType) {}
+    EntityType getExpectedType() { return expectedType; }
+    EntityType getActualType() { return actualType; }
 };
 
 class FieldDeserializationError {
