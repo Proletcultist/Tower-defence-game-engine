@@ -11,6 +11,7 @@ target_sources(tdg-engine
         src/engine_state.cpp
         src/test_level.cpp
         src/game_hud.cpp
+        src/game_engine.cpp
 )
 
 target_include_directories(tdg-engine
