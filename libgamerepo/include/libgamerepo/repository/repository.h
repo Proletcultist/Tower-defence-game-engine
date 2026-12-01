@@ -38,7 +38,8 @@ class GameRepository {
           root_path(std::move(root_path)) {}
 
   public:
-    static GameRepository open(std::filesystem::path root_path);
+    static std::expected<GameRepository, error::GameRepositoryOpeningError>
+    open(std::filesystem::path root_path);
     static std::expected<GameRepository, error::GameRepositoryCreationError>
     create(std::filesystem::path root_path);
 

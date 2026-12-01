@@ -28,10 +28,17 @@ class NoSuchEntity {
     NoSuchEntity(uint32_t id) : id(id) {}
     uint32_t getId() const { return id; }
 };
+class NoEntityRepositoryInProject {};
+class EntityRepositoryNotARegularFile {};
+class InvalidEntityRepositoryFile {};
 
 typedef std::variant<DirectoryDoesntExist, FilesystemError,
                      NonEmptyProjectDirectory, NotADirectory>
     GameRepositoryCreationError;
+
+typedef std::variant<DirectoryDoesntExist, FilesystemError,
+                     NotADirectory, NoEntityRepositoryInProject, InvalidEntityRepositoryFile, EntityRepositoryNotARegularFile>
+    GameRepositoryOpeningError;
 
 typedef std::variant<NoSuchEntity, entity::error::EntityDeserializationError>
     GameRepositoryReadingError;
