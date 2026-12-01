@@ -5,7 +5,7 @@
 #include <expected>
 #include <filesystem>
 #include <memory>
-#include <unordered_map>
+#include <map>
 
 #include "bsoncxx/document/value.hpp"
 #include "libgamerepo/entity/entity.h"
@@ -26,13 +26,13 @@ class GameRepository {
   private:
     static constexpr char REPOSITORY_FILENAME[] = "project.tdg";
 
-    std::unordered_map<uint32_t, bsoncxx::document::value> buffer;
+    std::map<uint32_t, bsoncxx::document::value> buffer;
     uint32_t next_id;
 
     std::filesystem::path root_path;
 
     GameRepository(
-        std::unordered_map<uint32_t, bsoncxx::document::value> buffer,
+        std::map<uint32_t, bsoncxx::document::value> buffer,
         uint32_t next_id, std::filesystem::path root_path)
         : buffer(std::move(buffer)), next_id(next_id),
           root_path(std::move(root_path)) {}
@@ -42,7 +42,7 @@ class GameRepository {
     static std::expected<GameRepository, error::GameRepositoryCreationError>
     create(std::filesystem::path root_path);
 
-    std::unordered_map<uint32_t, entity::EntityIndexEntry> getIndex();
+    std::expected<std::map<uint32_t, entity::EntityIndexEntry>, entity::error::EntityDeserializationError> getIndex() const;
 
     template <class T>
         requires std::derived_from<T, entity::Entity>

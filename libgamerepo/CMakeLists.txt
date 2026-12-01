@@ -8,6 +8,7 @@ target_sources(libgamerepo
         src/entity/entity.cpp
         src/entity/metadata.cpp
         src/entity/relationship.cpp
+        src/entity/index_entry.cpp
         src/entity/subtype/poisoning_effect.cpp
         src/repository/repository.cpp
     PUBLIC

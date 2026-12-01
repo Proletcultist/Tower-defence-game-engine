@@ -5,7 +5,8 @@
 #include <ios>
 #include <memory>
 #include <system_error>
-#include <unordered_map>
+#include <map>
+#include <utility>
 
 #include "bsoncxx/builder/basic/array.hpp"
 #include "bsoncxx/builder/basic/document.hpp"
@@ -43,7 +44,7 @@ repository::GameRepository::create(std::filesystem::path root_path) {
     }
 
     repository::GameRepository rep = GameRepository(
-        std::unordered_map<uint32_t, bsoncxx::document::value>(), 0, root_path);
+        std::map<uint32_t, bsoncxx::document::value>(), 0, root_path);
 
     // Flush the empty repository, so the file with it is created
     auto flush_res = rep.flush();
@@ -105,4 +106,18 @@ repository::GameRepository::writeEntity(const entity::Entity &entity) {
     buffer.emplace(id, entity.toBson());
 
     return {};
+}
+
+std::expected<std::map<uint32_t, entity::EntityIndexEntry>, entity::error::EntityDeserializationError> repository::GameRepository::getIndex() const {
+    std::map<uint32_t, entity::EntityIndexEntry> ret;
+
+    for (const std::pair<const uint32_t, bsoncxx::document::value> &i : buffer) {
+        auto expected_entry = entity::EntityIndexEntry::fromBson(i.second.view());
+        if (!expected_entry) {
+            return std::unexpected(std::move(expected_entry).error());
+        }
+        ret.emplace(i.first, *expected_entry);
+    }
+
+    return ret;
 }
