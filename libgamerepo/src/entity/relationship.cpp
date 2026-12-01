@@ -17,11 +17,10 @@ bsoncxx::document::value entity::EntityRelatioship::toBson() const {
 
     bsoncxx::types::b_int32 kind{
         static_cast<int32_t>(getKind().toUnderlying())};
-    bsoncxx::types::b_string name{getName()};
     bsoncxx::types::b_int32 id{std::bit_cast<int32_t>(getId())};
 
     return bsoncxx::builder::basic::make_document(
-        kvp("kind", kind), kvp("name", name), kvp("id", id));
+        kvp("kind", kind), kvp("id", id));
 }
 
 std::expected<entity::EntityRelatioship,
@@ -47,15 +46,6 @@ entity::EntityRelatioship::fromBson(bsoncxx::document::view bson) {
     }
     EntityRelationshipKind kind = *expected_kind;
 
-    auto expected_name =
-        bsonutils::getBsonFieldValue(bson, "name")
-            .and_then(bsonutils::getBsonValueAsString)
-            .transform_error(bsonutils::addFieldNameContext("name"));
-    if (!expected_name) {
-        return std::unexpected(std::move(expected_name).error());
-    }
-    std::string name = *expected_name;
-
     auto expected_id =
         bsonutils::getBsonFieldValue(bson, "id")
             .and_then(bsonutils::getBsonValueAsI32)
@@ -66,5 +56,5 @@ entity::EntityRelatioship::fromBson(bsoncxx::document::view bson) {
     }
     uint32_t id = *expected_id;
 
-    return EntityRelatioship(kind, std::move(name), id);
+    return EntityRelatioship(kind, id);
 }

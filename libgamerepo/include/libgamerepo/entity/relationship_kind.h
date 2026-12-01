@@ -10,9 +10,6 @@ class EntityRelationshipKind {
     enum class Value : int32_t {
         include = 0,
         reference = 1,
-
-        part_of = 2,  // Reverse of include
-        backlink = 3, // Reverse of reference
     };
 
     EntityRelationshipKind(Value value) : value(value) {}
@@ -24,10 +21,6 @@ class EntityRelationshipKind {
             return EntityRelationshipKind(Value::include);
         case static_cast<int32_t>(Value::reference):
             return EntityRelationshipKind(Value::reference);
-        case static_cast<int32_t>(Value::part_of):
-            return EntityRelationshipKind(Value::part_of);
-        case static_cast<int32_t>(Value::backlink):
-            return EntityRelationshipKind(Value::backlink);
         default:
             return {};
         }
