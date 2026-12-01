@@ -1,6 +1,8 @@
 #include "engine/game_state.h"
 
+#include <algorithm>
 #include <stdexcept>
+#include <string>
 
 namespace engine {
 GameState::GameState(int32_t money, int32_t baseHP)
@@ -26,4 +28,44 @@ void GameState::setGameSpeedMultiplier(double multiplier) {
 
   gameSpeedMultiplier_ = multiplier;
 }
-} // namespace engine
+
+const std::vector<EngineTowerSpot> &GameState::getTowerSpots() const noexcept {
+  return towerSpots_;
+}
+
+void GameState::addTowerSpot(const EngineTowerSpot &spot) {
+  const auto sameId = [&spot](const EngineTowerSpot &other) {
+    return other.getId() == spot.getId();
+  };
+
+  if (std::any_of(towerSpots_.begin(), towerSpots_.end(), sameId))
+    throw std::invalid_argument("Tower spot " + std::to_string(spot.getId()) +
+                                " already exists.");
+
+  towerSpots_.push_back(spot);
+}
+
+EngineTowerSpot &GameState::getTowerSpot(uint32_t spotId) {
+  const auto it = std::find_if(
+      towerSpots_.begin(), towerSpots_.end(),
+      [spotId](const EngineTowerSpot &spot) { return spot.getId() == spotId; });
+
+  if (it == towerSpots_.end())
+    throw std::out_of_range("Tower spot " + std::to_string(spotId) +
+                            " does not exist.");
+
+  return *it;
+}
+
+const EngineTowerSpot &GameState::getTowerSpot(uint32_t spotId) const {
+  const auto it = std::find_if(
+      towerSpots_.begin(), towerSpots_.end(),
+      [spotId](const EngineTowerSpot &spot) { return spot.getId() == spotId; });
+
+  if (it == towerSpots_.end())
+    throw std::out_of_range("Tower spot " + std::to_string(spotId) +
+                            " does not exist.");
+
+  return *it;
+}
+}

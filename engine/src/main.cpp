@@ -23,9 +23,11 @@ int main() {
     BeginDrawing();
     ClearBackground(RAYWHITE);
 
-    for (const engine::TowerSpotData &spot : state.getTowerSpots()) {
-      DrawCircleV({spot.x, spot.y}, 20.0f, LIGHTGRAY);
-      DrawCircleLinesV({spot.x, spot.y}, 20.0f, DARKGRAY);
+    for (const engine::EngineTowerSpot &spot : gameState.getTowerSpots()) {
+      const Vector2 position{static_cast<float>(spot.getX()),
+                             static_cast<float>(spot.getY())};
+      DrawCircleV(position, 20.0f, LIGHTGRAY);
+      DrawCircleLinesV(position, 20.0f, DARKGRAY);
     }
 
     hud.draw();
