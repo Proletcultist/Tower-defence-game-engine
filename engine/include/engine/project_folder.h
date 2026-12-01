@@ -1,7 +1,8 @@
 #pragma once
 
-#include <string>
+#include <filesystem>
+#include <optional>
 
 namespace project_folder {
-std::string SelectProjectFolder();
+std::optional<std::filesystem::path> SelectProjectFolder();
 } // namespace project_folder

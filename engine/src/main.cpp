@@ -1,6 +1,8 @@
 #include <chrono>
 #include <exception>
+#include <filesystem>
 #include <future>
+#include <optional>
 #include <string>
 
 #include "engine/project_folder.h"
@@ -14,8 +16,8 @@ int main() {
   SetTargetFPS(60);
 
   const Rectangle openButton{20.0f, 20.0f, 220.0f, 45.0f};
-  std::future<std::string> folderDialog;
-  std::string projectDirectory;
+  std::future<std::optional<std::filesystem::path>> folderDialog;
+  std::filesystem::path projectDirectory;
   std::string message;
   bool hasError = false;
 
@@ -29,9 +31,9 @@ int main() {
             std::future_status::ready) {
       try {
         const auto folder = folderDialog.get();
-        if (!folder.empty()) {
-          projectDirectory = folder;
-          const auto title = "Tower Defence Engine - " + projectDirectory;
+        if (folder) {
+          projectDirectory = *folder;
+          const auto title = "Tower Defence Engine - " + projectDirectory.string();
           SetWindowTitle(title.c_str());
           message = "Project opened.";
         } else {

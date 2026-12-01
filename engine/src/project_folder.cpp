@@ -4,13 +4,14 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <string>
 #include <sys/wait.h>
 
 namespace project_folder {
 
 constexpr char projectFileName[] = "project.tdg";
 
-std::string SelectProjectFolder() {
+std::optional<std::filesystem::path> SelectProjectFolder() {
   FILE *dialog = popen(
       "zenity --file-selection --directory --title='Open Folder'", "r");
   if (!dialog) {
@@ -28,7 +29,7 @@ std::string SelectProjectFolder() {
   case 0:
     break;
   case 1:
-    return {};
+    return std::nullopt;
   case -1:
     throw std::runtime_error("Could not wait for Zenity.");
   case 5:
@@ -45,7 +46,8 @@ std::string SelectProjectFolder() {
     throw std::runtime_error("Zenity returned an empty folder path.");
   }
 
-  const auto projectFile = std::filesystem::path(folder) / projectFileName;
+  const auto folderPath = std::filesystem::path(folder);
+  const auto projectFile = folderPath / projectFileName;
   std::error_code error;
   const bool isRegularFile = std::filesystem::is_regular_file(projectFile, error);
   if (error) {
@@ -57,7 +59,7 @@ std::string SelectProjectFolder() {
   if (!std::ifstream(projectFile, std::ios::binary)) {
     throw std::runtime_error("Cannot read project.tdg.");
   }
-  return folder;
+  return folderPath;
 }
 
 } // namespace project_folder
