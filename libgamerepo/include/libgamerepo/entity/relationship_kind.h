@@ -27,6 +27,8 @@ class EntityRelationshipKind {
     }
     int32_t toUnderlying() const { return static_cast<int32_t>(value); }
 
+    auto operator<=>(const EntityRelationshipKind &) const = default;
+
   private:
     const Value value;
 };

@@ -30,6 +30,8 @@ class EntityRelatioship {
 
     entity::EntityRelationshipKind getKind() const { return kind; }
     uint32_t getId() const { return id; }
+
+    auto operator<=>(const EntityRelatioship &) const = default;
 };
 } // namespace entity
 } // namespace libgamerepo

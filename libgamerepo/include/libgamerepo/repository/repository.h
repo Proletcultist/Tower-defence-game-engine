@@ -4,12 +4,13 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
-#include <memory>
 #include <map>
+#include <memory>
 
 #include "bsoncxx/document/value.hpp"
 #include "libgamerepo/entity/entity.h"
 #include "libgamerepo/entity/index_entry.h"
+#include "libgamerepo/entity/metadata.h"
 #include "libgamerepo/repository/repository_error.h"
 
 // Entities bson structure:
@@ -31,9 +32,8 @@ class GameRepository {
 
     std::filesystem::path root_path;
 
-    GameRepository(
-        std::map<uint32_t, bsoncxx::document::value> buffer,
-        uint32_t next_id, std::filesystem::path root_path)
+    GameRepository(std::map<uint32_t, bsoncxx::document::value> buffer,
+                   uint32_t next_id, std::filesystem::path root_path)
         : buffer(std::move(buffer)), next_id(next_id),
           root_path(std::move(root_path)) {}
 
@@ -43,7 +43,9 @@ class GameRepository {
     static std::expected<GameRepository, error::GameRepositoryCreationError>
     create(std::filesystem::path root_path);
 
-    std::expected<std::map<uint32_t, entity::EntityIndexEntry>, entity::error::EntityDeserializationError> getIndex() const;
+    std::expected<std::map<uint32_t, entity::EntityIndexEntry>,
+                  entity::error::EntityDeserializationError>
+    getIndex() const;
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
@@ -55,12 +57,7 @@ class GameRepository {
 
         bsoncxx::document::view bson = buffer.at(id).view();
 
-        auto expected_entity = T::fromBson(bson);
-        if (!expected_entity) {
-            return std::unexpected(std::move(expected_entity).error());
-        } else {
-            return std::make_unique<T>(*expected_entity);
-        }
+        return entity::Entity::fromBson<T>(bson);
     }
 
     template <class T>

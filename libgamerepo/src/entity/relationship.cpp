@@ -19,8 +19,8 @@ bsoncxx::document::value entity::EntityRelatioship::toBson() const {
         static_cast<int32_t>(getKind().toUnderlying())};
     bsoncxx::types::b_int32 id{std::bit_cast<int32_t>(getId())};
 
-    return bsoncxx::builder::basic::make_document(
-        kvp("kind", kind), kvp("id", id));
+    return bsoncxx::builder::basic::make_document(kvp("kind", kind),
+                                                  kvp("id", id));
 }
 
 std::expected<entity::EntityRelatioship,

@@ -36,12 +36,14 @@ typedef std::variant<DirectoryDoesntExist, FilesystemError,
                      NonEmptyProjectDirectory, NotADirectory>
     GameRepositoryCreationError;
 
-typedef std::variant<DirectoryDoesntExist, FilesystemError,
-                     NotADirectory, NoEntityRepositoryInProject, InvalidEntityRepositoryFile, EntityRepositoryNotARegularFile>
+typedef std::variant<DirectoryDoesntExist, FilesystemError, NotADirectory,
+                     NoEntityRepositoryInProject, InvalidEntityRepositoryFile,
+                     EntityRepositoryNotARegularFile>
     GameRepositoryOpeningError;
 
 typedef std::variant<NoSuchEntity, entity::error::EntityDeserializationError>
     GameRepositoryReadingError;
+
 } // namespace error
 } // namespace repository
 } // namespace libgamerepo

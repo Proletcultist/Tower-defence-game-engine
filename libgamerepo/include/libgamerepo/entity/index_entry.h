@@ -1,7 +1,7 @@
 #pragma once
 
 #include <expected>
-#include <vector>
+#include <set>
 
 #include "bsoncxx/document/view.hpp"
 #include "libgamerepo/entity/metadata.h"
@@ -19,21 +19,21 @@ class EntityIndexEntry {
 
   private:
     const EntityMetadata metadata;
-    const std::vector<EntityRelatioship> relationships;
+    const std::set<EntityRelatioship> forward_relationships;
 
     static std::expected<EntityIndexEntry, error::EntityDeserializationError>
     fromBson(bsoncxx::document::view bson);
 
   protected:
     EntityIndexEntry(EntityMetadata metadata,
-                     std::vector<EntityRelatioship> relationships)
+                     std::set<EntityRelatioship> forward_relationships)
         : metadata(std::move(metadata)),
-          relationships(std::move(relationships)) {}
+          forward_relationships(std::move(forward_relationships)) {}
 
   public:
     const EntityMetadata &getMetadata() const { return metadata; }
-    const std::vector<EntityRelatioship> &getRelationships() const {
-        return relationships;
+    const std::set<EntityRelatioship> &getForwardRelationships() const {
+        return forward_relationships;
     }
 };
 } // namespace entity

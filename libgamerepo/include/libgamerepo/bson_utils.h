@@ -2,7 +2,9 @@
 
 #include <cstdint>
 #include <expected>
+#include <set>
 #include <string>
+#include <vector>
 
 #include "bsoncxx/builder/basic/array.hpp"
 #include "bsoncxx/document/element.hpp"
@@ -79,6 +81,23 @@ template <class T, class F> static auto foldBsonArrayToVector(F deserializer) {
                 return std::unexpected(std::move(expected_val).error());
             }
             ret.push_back(*expected_val);
+        }
+        return ret;
+    };
+}
+
+template <class T, class F> static auto foldBsonArrayToSet(F deserializer) {
+    return [deserializer](bsoncxx::array::view arr)
+               -> std::expected<std::set<T>,
+                                entity::error::EntityDeserializationError> {
+        std::set<T> ret;
+        for (bsoncxx::array::element el : arr) {
+            std::expected<T, entity::error::EntityDeserializationError>
+                expected_val = deserializer(el.get_value());
+            if (!expected_val) {
+                return std::unexpected(std::move(expected_val).error());
+            }
+            ret.emplace(std::move(*expected_val));
         }
         return ret;
     };
