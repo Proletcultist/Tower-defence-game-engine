@@ -33,7 +33,7 @@ class Entity {
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    static std::expected<T, error::EntityDeserializationError>
+    static std::expected<std::unique_ptr<T>, error::EntityDeserializationError>
     fromBson(bsoncxx::document::view bson) {
         auto expected_metadata =
             bsonutils::getBsonFieldValue(bson, "metadata")

@@ -24,7 +24,7 @@ class PoisoningEffect : public Entity {
     const uint32_t duration; // msecs
     const uint32_t rate;     // msecs between damage
 
-    static std::expected<PoisoningEffect, error::EntityDeserializationError>
+    static std::expected<std::unique_ptr<PoisoningEffect>, error::EntityDeserializationError>
     fromMetaAndPropertiesBson(EntityMetadata meta,
                               bsoncxx::document::view bson);
     bsoncxx::document::value getPropertiesAsBson() const override;

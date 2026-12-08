@@ -1,5 +1,6 @@
 #include <bit>
 #include <cstdint>
+#include <memory>
 
 #include "bsoncxx/builder/basic/array.hpp"
 #include "bsoncxx/builder/basic/document.hpp"
@@ -27,7 +28,7 @@ entity::subtype::PoisoningEffect::getPropertiesAsBson() const {
         kvp("damage", damage), kvp("duration", duration), kvp("rate", rate));
 }
 
-std::expected<entity::subtype::PoisoningEffect,
+std::expected<std::unique_ptr<entity::subtype::PoisoningEffect>,
               entity::error::EntityDeserializationError>
 entity::subtype::PoisoningEffect::fromMetaAndPropertiesBson(
     entity::EntityMetadata meta, bsoncxx::document::view bson) {
@@ -61,6 +62,6 @@ entity::subtype::PoisoningEffect::fromMetaAndPropertiesBson(
     }
     uint32_t rate = *expected_rate;
 
-    return subtype::PoisoningEffect(meta.getId(), std::move(meta.getName()),
-                                    damage, duration, rate);
+    return std::make_unique<PoisoningEffect>(subtype::PoisoningEffect(meta.getId(), std::move(meta.getName()),
+                                    damage, duration, rate));
 }

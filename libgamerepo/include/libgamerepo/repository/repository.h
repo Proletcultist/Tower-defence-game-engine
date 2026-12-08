@@ -49,7 +49,7 @@ class GameRepository {
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    std::expected<T, error::GameRepositoryReadingError>
+    std::expected<std::unique_ptr<T>, error::GameRepositoryReadingError>
     readEntity(uint32_t id) const {
         if (!buffer.contains(id)) {
             return std::unexpected(error::NoSuchEntity(id));
@@ -62,7 +62,7 @@ class GameRepository {
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    std::expected<T, error::GameRepositoryReadingError>
+    std::expected<std::unique_ptr<T>, error::GameRepositoryReadingError>
     readEntity(entity::IncludeEntityRelationship<T> rel) const {
         uint32_t id = rel.getId();
 
@@ -71,7 +71,7 @@ class GameRepository {
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    std::expected<T, error::GameRepositoryReadingError>
+    std::expected<std::unique_ptr<T>, error::GameRepositoryReadingError>
     readEntity(entity::ReferenceEntityRelationship<T> rel) const {
         uint32_t id = rel.getId();
 
