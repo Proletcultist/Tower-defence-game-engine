@@ -8,6 +8,8 @@ target_sources(libgamerepo
         src/entity/entity.cpp
         src/entity/metadata.cpp
         src/entity/relationship.cpp
+        src/entity/relationship_kind.cpp
+        src/entity/type.cpp
         src/entity/index_entry.cpp
         src/entity/subtype/poisoning_effect.cpp
         src/repository/repository.cpp
@@ -15,6 +17,7 @@ target_sources(libgamerepo
         FILE_SET HEADERS
         BASE_DIRS include
         FILES include/libgamerepo/entity/deserialization_error.h
+              include/libgamerepo/entity/deserialization_error_fwd.h
               include/libgamerepo/entity/entity.h
               include/libgamerepo/entity/index_entry.h
               include/libgamerepo/entity/metadata.h

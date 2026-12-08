@@ -121,7 +121,7 @@ repository::GameRepository::open(std::filesystem::path root_path) {
 
     auto expected_next_id =
         bsonutils::getBsonFieldValue(bson, "next_id")
-            .and_then(bsonutils::getBsonValueAsI32)
+            .and_then(bsonutils::getBsonValueAsBsonI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
             .transform_error(
                 [](auto _) { return error::InvalidEntityRepositoryFile(); });

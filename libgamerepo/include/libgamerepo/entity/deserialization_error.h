@@ -16,10 +16,9 @@ class WrongEntityTypeValue;
 class WrongEntityRelationKindValue;
 class FieldDeserializationError;
 class WrongEntityType;
-typedef std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
+using EntityDeserializationError = std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
                      FieldDeserializationError, WrongEntityType,
-                     WrongEntityRelationKindValue>
-    EntityDeserializationError;
+                     WrongEntityRelationKindValue>;
 
 class MissingField {};
 

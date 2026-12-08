@@ -34,7 +34,7 @@ entity::subtype::PoisoningEffect::fromMetaAndPropertiesBson(
     entity::EntityMetadata meta, bsoncxx::document::view bson) {
     auto expected_damage =
         bsonutils::getBsonFieldValue(bson, "damage")
-            .and_then(bsonutils::getBsonValueAsI32)
+            .and_then(bsonutils::getBsonValueAsBsonI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
             .transform_error(bsonutils::addFieldNameContext("damage"));
     if (!expected_damage) {
@@ -44,7 +44,7 @@ entity::subtype::PoisoningEffect::fromMetaAndPropertiesBson(
 
     auto expected_duration =
         bsonutils::getBsonFieldValue(bson, "duration")
-            .and_then(bsonutils::getBsonValueAsI32)
+            .and_then(bsonutils::getBsonValueAsBsonI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
             .transform_error(bsonutils::addFieldNameContext("duration"));
     if (!expected_duration) {
@@ -54,7 +54,7 @@ entity::subtype::PoisoningEffect::fromMetaAndPropertiesBson(
 
     auto expected_rate =
         bsonutils::getBsonFieldValue(bson, "rate")
-            .and_then(bsonutils::getBsonValueAsI32)
+            .and_then(bsonutils::getBsonValueAsBsonI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
             .transform_error(bsonutils::addFieldNameContext("rate"));
     if (!expected_rate) {

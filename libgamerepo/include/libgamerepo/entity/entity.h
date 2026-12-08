@@ -54,7 +54,7 @@ class Entity {
         if (!expected_entity) {
             return std::unexpected(std::move(expected_entity).error());
         } else {
-            return *expected_entity;
+            return std::move(*expected_entity);
         }
     }
 

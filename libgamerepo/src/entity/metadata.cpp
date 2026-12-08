@@ -18,8 +18,7 @@ bsoncxx::document::value entity::EntityMetadata::toBson() const {
     using bsoncxx::builder::basic::kvp;
 
     bsoncxx::types::b_int32 id{std::bit_cast<int32_t>(getId())};
-    bsoncxx::types::b_int32 type{
-        static_cast<int32_t>(getType().toUnderlying())};
+    bsoncxx::types::b_int32 type = getType().toBson();
     bsoncxx::types::b_string name{getName()};
 
     return bsoncxx::builder::basic::make_document(
@@ -30,7 +29,7 @@ std::expected<entity::EntityMetadata, entity::error::EntityDeserializationError>
 entity::EntityMetadata::fromBson(bsoncxx::document::view bson) {
     auto expected_id =
         bsonutils::getBsonFieldValue(bson, "id")
-            .and_then(bsonutils::getBsonValueAsI32)
+            .and_then(bsonutils::getBsonValueAsBsonI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
             .transform_error(bsonutils::addFieldNameContext("id"));
     if (!expected_id) {
@@ -40,17 +39,8 @@ entity::EntityMetadata::fromBson(bsoncxx::document::view bson) {
 
     auto expected_type =
         bsonutils::getBsonFieldValue(bson, "type")
-            .and_then(bsonutils::getBsonValueAsI32)
-            .transform(EntityType::fromUnderlying)
-            .and_then([](std::optional<EntityType> maybe_type)
-                          -> std::expected<EntityType,
-                                           error::EntityDeserializationError> {
-                if (!maybe_type) {
-                    return std::unexpected(error::WrongEntityTypeValue());
-                } else {
-                    return *maybe_type;
-                }
-            })
+            .and_then(bsonutils::getBsonValueAsBsonI32)
+            .and_then(EntityType::fromBson)
             .transform_error(bsonutils::addFieldNameContext("type"));
     if (!expected_type) {
         return std::unexpected(std::move(expected_type).error());
