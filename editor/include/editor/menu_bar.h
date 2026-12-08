@@ -5,5 +5,5 @@ enum class Theme { Dark, Light };
 
 void ApplyTheme(Theme theme);
 
-bool DrawMenuBar(Theme& currentTheme, float& fontScale);
+bool DrawMenuBar(Theme &currentTheme, float &fontScale);
 } // namespace menu

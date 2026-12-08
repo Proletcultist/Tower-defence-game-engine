@@ -4,11 +4,17 @@
 
 #include <map>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 namespace inspector::widgets {
 void DrawUnsigned(const char *label, unsigned int &value);
+void DrawDouble(const char *label, double &value);
+void DrawInt(const char *label, int &value);
+void DrawTextInput(const char *label, std::string &value);
+void DrawCombo(const char *label, int &selectedIndex, const char *const items[],
+               int itemCount);
 
 bool DrawEntityReference(const char *label,
                          std::optional<entity::EntityId> &selectedId,

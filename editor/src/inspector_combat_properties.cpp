@@ -12,7 +12,7 @@ void DrawEnemyTypeProperties(entity::EnemyTypeProperties &properties,
                              const hierarchy::HierarchyViewModel &viewModel) {
   widgets::DrawEntityReference("Texture", properties.texture,
                                entity::EntityType::Texture, viewModel);
-  ImGui::InputDouble("Speed", &properties.speed);
+  widgets::DrawDouble("Speed", properties.speed);
   widgets::DrawUnsigned("Hit points", properties.hitPoints);
   widgets::DrawUnsigned("Reward", properties.reward);
   widgets::DrawEffectMultipliers(properties.effectMultipliers, viewModel);
@@ -44,8 +44,8 @@ void DrawTowerTypeProperties(entity::TowerTypeProperties &properties,
                                entity::EntityType::Texture, viewModel);
   widgets::DrawEntityReference("Damage type", properties.damageType,
                                entity::EntityType::DamageType, viewModel);
-  ImGui::InputDouble("Attack range", &properties.attackRange);
-  ImGui::InputInt("Cooldown", &properties.cooldown);
+  widgets::DrawDouble("Attack range", properties.attackRange);
+  widgets::DrawInt("Cooldown", properties.cooldown);
   widgets::DrawUnsigned("Sell price", properties.sellPrice);
   widgets::DrawEntityReferencePairs("Promotions", properties.promotions,
                                     "Required level",
@@ -54,8 +54,8 @@ void DrawTowerTypeProperties(entity::TowerTypeProperties &properties,
 
 void DrawTowerSpotProperties(entity::TowerSpotProperties &properties,
                              const hierarchy::HierarchyViewModel &viewModel) {
-  ImGui::InputDouble("X", &properties.x);
-  ImGui::InputDouble("Y", &properties.y);
+  widgets::DrawDouble("X", properties.x);
+  widgets::DrawDouble("Y", properties.y);
   widgets::DrawEntityReference("Texture", properties.texture,
                                entity::EntityType::Texture, viewModel);
   widgets::DrawEntityReferencePairs("Buildable towers",
@@ -73,10 +73,8 @@ void DrawDamageTypeProperties(entity::DamageTypeProperties &properties,
   const char *kinds[] = {"Projectile", "InstantReach", "HomingProjectile"};
 
   int kind = static_cast<int>(properties.kind);
-
-  if (ImGui::Combo("Damage kind", &kind, kinds, 3)) {
-    properties.kind = static_cast<entity::DamageKind>(kind);
-  }
+  widgets::DrawCombo("Damage kind", kind, kinds, 3);
+  properties.kind = static_cast<entity::DamageKind>(kind);
 }
 
 void DrawAbilityProperties(entity::AbilityProperties &properties,
@@ -87,7 +85,10 @@ void DrawAbilityProperties(entity::AbilityProperties &properties,
           ? "Healing"
           : "Damage";
 
-  if (ImGui::BeginCombo("Ability kind", currentType)) {
+  ImGui::TextWrapped("Ability kind");
+  ImGui::SetNextItemWidth(-FLT_MIN);
+
+  if (ImGui::BeginCombo("##abilityKind", currentType)) {
     if (ImGui::Selectable("Healing")) {
       properties.ability = entity::HealingAbilityProperties{};
     }
@@ -124,7 +125,10 @@ void DrawEffectProperties(entity::EffectProperties &properties) {
     currentType = "Slowness";
   }
 
-  if (ImGui::BeginCombo("Effect kind", currentType)) {
+  ImGui::TextWrapped("Effect kind");
+  ImGui::SetNextItemWidth(-FLT_MIN);
+
+  if (ImGui::BeginCombo("##effectKind", currentType)) {
     if (ImGui::Selectable("Poisoning")) {
       properties = entity::PoisoningEffectProperties{};
     }
@@ -147,13 +151,13 @@ void DrawEffectProperties(entity::EffectProperties &properties) {
         if constexpr (std::is_same_v<T, entity::PoisoningEffectProperties>) {
           widgets::DrawUnsigned("Damage", value.damage);
           widgets::DrawUnsigned("Poisoning duration", value.poisoningDuration);
-          ImGui::InputDouble("Poisoning rate", &value.poisoningRate);
+          widgets::DrawDouble("Poisoning rate", value.poisoningRate);
         } else if constexpr (std::is_same_v<T,
                                             entity::DamageEffectProperties>) {
           widgets::DrawUnsigned("Damage", value.damage);
         } else if constexpr (std::is_same_v<T,
                                             entity::SlownessEffectProperties>) {
-          ImGui::InputDouble("Multiplier", &value.multiplier);
+          widgets::DrawDouble("Multiplier", value.multiplier);
           widgets::DrawUnsigned("Duration", value.duration);
         }
       },

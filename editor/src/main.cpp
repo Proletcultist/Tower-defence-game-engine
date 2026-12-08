@@ -28,7 +28,7 @@ int main() {
   menu::Theme currentTheme = menu::Theme::Dark;
   menu::ApplyTheme(currentTheme);
 
-  float fontScale = 1.0f;
+  float fontScale = 1.5f;
   ImGui::GetIO().FontGlobalScale = fontScale;
 
   hierarchy::HierarchyViewModel hierarchyViewModel;

@@ -1,14 +1,18 @@
 #include "editor/inspector_panel.h"
+
 #include "editor/inspector_combat_properties.h"
 #include "editor/inspector_map_properties.h"
+
 #include "imgui.h"
+
+#include <cfloat>
 #include <cstdio>
 #include <type_traits>
 #include <variant>
 
 namespace inspector {
-
-static const char *GetEntityTypeName(entity::EntityType type) {
+namespace {
+const char *GetEntityTypeName(entity::EntityType type) {
   switch (type) {
   case entity::EntityType::None:
     return "None";
@@ -39,18 +43,19 @@ static const char *GetEntityTypeName(entity::EntityType type) {
   case entity::EntityType::Effect:
     return "Effect";
   }
+
   return "Unknown";
 }
 
-static void DrawProperties(entity::EntityProperties &properties,
-                           const hierarchy::HierarchyViewModel &viewModel) {
+void DrawProperties(entity::EntityProperties &properties,
+                    const hierarchy::HierarchyViewModel &viewModel) {
   std::visit(
       [&viewModel](auto &value) {
         using T = std::decay_t<decltype(value)>;
 
         if constexpr (std::is_same_v<T, std::monostate> ||
                       std::is_same_v<T, entity::LevelProperties>) {
-          ImGui::TextUnformatted("No editable properties.");
+          ImGui::TextWrapped("No editable properties.");
         } else if constexpr (std::is_same_v<
                                  T, entity::GameMapBackgroundProperties>) {
           map_properties::DrawGameMapBackgroundProperties(value, viewModel);
@@ -81,15 +86,17 @@ static void DrawProperties(entity::EntityProperties &properties,
       },
       properties);
 }
+} // namespace
 
 void DrawInspectorPanel(float width, float height,
                         hierarchy::HierarchyViewModel &viewModel) {
   ImGui::BeginChild("InspectorPanel", ImVec2(width, height), true);
 
-  ImGui::TextUnformatted("PROPERTIES");
+  ImGui::TextWrapped("PROPERTIES");
   ImGui::Separator();
 
   const auto &selected = viewModel.GetSelected();
+
   if (!selected) {
     ImGui::TextWrapped("Select an entity from the hierarchy.");
     ImGui::EndChild();
@@ -97,24 +104,28 @@ void DrawInspectorPanel(float width, float height,
   }
 
   hierarchy::HierarchyItem *item = viewModel.FindEntity(selected->entityId);
+
   if (item == nullptr) {
     ImGui::TextWrapped("The selected entity could not be found.");
     ImGui::EndChild();
     return;
   }
 
+  ImGui::TextWrapped("Name");
   char nameBuffer[256]{};
   std::snprintf(nameBuffer, sizeof(nameBuffer), "%s", item->name.c_str());
-  if (ImGui::InputText("Name", nameBuffer, sizeof(nameBuffer))) {
+
+  ImGui::SetNextItemWidth(-FLT_MIN);
+
+  if (ImGui::InputText("##EntityName", nameBuffer, sizeof(nameBuffer))) {
     item->name = nameBuffer;
   }
 
-  ImGui::Text("Type: %s", GetEntityTypeName(item->type));
+  ImGui::TextWrapped("Type: %s", GetEntityTypeName(item->type));
   ImGui::Separator();
 
   DrawProperties(item->properties, viewModel);
 
   ImGui::EndChild();
 }
-
 } // namespace inspector
