@@ -42,9 +42,14 @@ void GameEngine::update(float deltaTime) {
 
 void GameEngine::draw() const {
   // temporary, TowerView should be here
-  for (const engine::TowerSpotData &spot : state_.getTowerSpots()) {
-    DrawCircleV({spot.x, spot.y}, towerSpotRadius, LIGHTGRAY);
-    DrawCircleLinesV({spot.x, spot.y}, towerSpotRadius, DARKGRAY);
+  const GameState &gameState = state_.getGameState();
+
+  for (const EngineTowerSpot &spot : gameState.getTowerSpots()) {
+    const Vector2 position{static_cast<float>(spot.getX()),
+                           static_cast<float>(spot.getY())};
+
+    DrawCircleV(position, towerSpotRadius, LIGHTGRAY);
+    DrawCircleLinesV(position, towerSpotRadius, DARKGRAY);
   }
 
   hud_.draw();

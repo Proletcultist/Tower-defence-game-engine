@@ -1,6 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
+
+#include "engine/engine_tower_spot.h"
 
 namespace engine {
 class GameState {
@@ -20,10 +23,16 @@ public:
   double getGameSpeedMultiplier() const noexcept;
   void setGameSpeedMultiplier(double multiplier);
 
+  const std::vector<EngineTowerSpot> &getTowerSpots() const noexcept;
+  void addTowerSpot(const EngineTowerSpot &spot);
+  EngineTowerSpot &getTowerSpot(uint32_t spotId);
+  const EngineTowerSpot &getTowerSpot(uint32_t spotId) const;
+
 private:
   int32_t money_ = 0;
   int32_t baseHP_ = 0;
   uint16_t waveNumber_ = 0;
   double gameSpeedMultiplier_ = 1.0;
+  std::vector<EngineTowerSpot> towerSpots_;
 };
-} // namespace engine
+}
