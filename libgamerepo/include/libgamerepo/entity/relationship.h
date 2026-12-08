@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <expected>
 #include <string>
+#include <concepts>
 
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
@@ -11,6 +12,8 @@
 
 namespace libgamerepo {
 namespace entity {
+class Entity;
+
 class EntityRelatioship {
   private:
     const EntityRelationshipKind kind;
@@ -33,5 +36,30 @@ class EntityRelatioship {
 
     auto operator<=>(const EntityRelatioship &) const = default;
 };
+
+template<class T>
+    requires std::derived_from<T, Entity>
+class IncludeEntityRelationship : public EntityRelatioship {
+    public:
+        IncludeEntityRelationship(uint32_t id)
+            : EntityRelatioship(EntityRelationshipKind::include, id) {}
+        IncludeEntityRelationship(const IncludeEntityRelationship &other)
+            : EntityRelatioship(EntityRelationshipKind::include, other.getId()) {}
+        IncludeEntityRelationship(IncludeEntityRelationship &&other)
+            : EntityRelatioship(EntityRelationshipKind::include, other.getId()) {}
+};
+
+template<class T>
+    requires std::derived_from<T, Entity>
+class ReferenceEntityRelationship : public EntityRelatioship {
+    public:
+        ReferenceEntityRelationship(uint32_t id)
+            : EntityRelatioship(EntityRelationshipKind::reference, id) {}
+        ReferenceEntityRelationship(const ReferenceEntityRelationship &other)
+            : EntityRelatioship(EntityRelationshipKind::reference, other.getId()) {}
+        ReferenceEntityRelationship(ReferenceEntityRelationship &&other)
+            : EntityRelatioship(EntityRelationshipKind::reference, other.getId()) {}
+};
+
 } // namespace entity
 } // namespace libgamerepo

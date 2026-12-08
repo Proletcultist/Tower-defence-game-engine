@@ -7,7 +7,7 @@ namespace libgamerepo {
 namespace entity {
 class EntityRelationshipKind {
   public:
-    enum class Value : int32_t {
+    enum Value : int32_t {
         include = 0,
         reference = 1,
     };

@@ -49,7 +49,7 @@ class GameRepository {
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    std::expected<std::unique_ptr<T>, error::GameRepositoryReadingError>
+    std::expected<T, error::GameRepositoryReadingError>
     readEntity(uint32_t id) const {
         if (!buffer.contains(id)) {
             return std::unexpected(error::NoSuchEntity(id));
@@ -62,14 +62,32 @@ class GameRepository {
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    std::unique_ptr<T> createEntity() {
-        std::unique_ptr<T> ret = std::make_unique<T>(T(next_id));
+    std::expected<T, error::GameRepositoryReadingError>
+    readEntity(entity::IncludeEntityRelationship<T> rel) const {
+        uint32_t id = rel.getId();
 
-        buffer.emplace(next_id, ret->toBson());
+        return readEntity<T>(id);
+    }
+
+    template <class T>
+        requires std::derived_from<T, entity::Entity>
+    std::expected<T, error::GameRepositoryReadingError>
+    readEntity(entity::ReferenceEntityRelationship<T> rel) const {
+        uint32_t id = rel.getId();
+
+        return readEntity<T>(id);
+    }
+
+    template <class T>
+        requires std::derived_from<T, entity::Entity>
+    T createEntity() {
+        T ret = T(next_id);
+
+        buffer.emplace(next_id, ret.toBson());
 
         next_id++;
 
-        return ret;
+        return std::move(ret);
     }
 
     std::expected<void, error::NoSuchEntity> removeEntity(uint32_t id);
