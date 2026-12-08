@@ -2,7 +2,10 @@
 
 #include "editor/hierarchy_view_model.h"
 
+#include <optional>
+
 namespace inspector {
 void DrawInspectorPanel(float width, float height,
-                        hierarchy::HierarchyViewModel &viewModel);
+                        hierarchy::HierarchyViewModel &viewModel,
+                        std::optional<entity::EntityId> &pendingWaypointPathId);
 }

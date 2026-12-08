@@ -4,6 +4,7 @@
 
 #include "imgui.h"
 
+#include <cfloat>
 #include <type_traits>
 #include <variant>
 
@@ -12,6 +13,7 @@ void DrawEnemyTypeProperties(entity::EnemyTypeProperties &properties,
                              const hierarchy::HierarchyViewModel &viewModel) {
   widgets::DrawEntityReference("Texture", properties.texture,
                                entity::EntityType::Texture, viewModel);
+
   widgets::DrawDouble("Speed", properties.speed);
   widgets::DrawUnsigned("Hit points", properties.hitPoints);
   widgets::DrawUnsigned("Reward", properties.reward);
@@ -23,7 +25,9 @@ void DrawEnemyWaveProperties(entity::EnemyWaveProperties &properties,
   widgets::DrawEntityReferenceList("Paths", properties.paths,
                                    entity::EntityType::EnemyWaveOnPath,
                                    viewModel);
+
   widgets::DrawUnsigned("Duration", properties.duration);
+
   widgets::DrawEntityReference("Next wave", properties.nextWave,
                                entity::EntityType::EnemyWave, viewModel);
 }
@@ -33,8 +37,10 @@ void DrawEnemyWaveOnPathProperties(
     const hierarchy::HierarchyViewModel &viewModel) {
   widgets::DrawEntityReference("Path", properties.path,
                                entity::EntityType::EnemyPath, viewModel);
+
   widgets::DrawEntityReferenceList("Enemy types", properties.enemyTypes,
                                    entity::EntityType::EnemyType, viewModel);
+
   widgets::DrawUnsigned("Spawn rate", properties.spawnRate);
 }
 
@@ -42,11 +48,14 @@ void DrawTowerTypeProperties(entity::TowerTypeProperties &properties,
                              const hierarchy::HierarchyViewModel &viewModel) {
   widgets::DrawEntityReference("Texture", properties.texture,
                                entity::EntityType::Texture, viewModel);
+
   widgets::DrawEntityReference("Damage type", properties.damageType,
                                entity::EntityType::DamageType, viewModel);
+
   widgets::DrawDouble("Attack range", properties.attackRange);
   widgets::DrawInt("Cooldown", properties.cooldown);
   widgets::DrawUnsigned("Sell price", properties.sellPrice);
+
   widgets::DrawEntityReferencePairs("Promotions", properties.promotions,
                                     "Required level",
                                     entity::EntityType::TowerType, viewModel);
@@ -56,8 +65,10 @@ void DrawTowerSpotProperties(entity::TowerSpotProperties &properties,
                              const hierarchy::HierarchyViewModel &viewModel) {
   widgets::DrawDouble("X", properties.x);
   widgets::DrawDouble("Y", properties.y);
+
   widgets::DrawEntityReference("Texture", properties.texture,
                                entity::EntityType::Texture, viewModel);
+
   widgets::DrawEntityReferencePairs("Buildable towers",
                                     properties.buildableTowers, "Price",
                                     entity::EntityType::TowerType, viewModel);
@@ -67,6 +78,7 @@ void DrawDamageTypeProperties(entity::DamageTypeProperties &properties,
                               const hierarchy::HierarchyViewModel &viewModel) {
   widgets::DrawEntityReference("Texture", properties.texture,
                                entity::EntityType::Texture, viewModel);
+
   widgets::DrawEntityReferenceList("Effects", properties.effects,
                                    entity::EntityType::Effect, viewModel);
 

@@ -13,6 +13,7 @@ void DrawUnsigned(const char *label, unsigned int &value);
 void DrawDouble(const char *label, double &value);
 void DrawInt(const char *label, int &value);
 void DrawTextInput(const char *label, std::string &value);
+
 void DrawCombo(const char *label, int &selectedIndex, const char *const items[],
                int itemCount);
 
@@ -36,5 +37,7 @@ void DrawEntityReferencePairs(
 void DrawEffectMultipliers(std::map<entity::EntityId, double> &multipliers,
                            const hierarchy::HierarchyViewModel &viewModel);
 
-void DrawWaypoints(std::vector<std::pair<double, double>> &waypoints);
+void DrawWaypoints(std::vector<std::pair<double, double>> &waypoints,
+                   entity::EntityId pathId,
+                   std::optional<entity::EntityId> &pendingWaypointPathId);
 } // namespace inspector::widgets

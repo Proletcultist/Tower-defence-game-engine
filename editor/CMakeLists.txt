@@ -18,6 +18,7 @@ target_sources(tdg-editor
         src/inspector_combat_properties.cpp
         src/inspector_map_properties.cpp
         src/inspector_reference_widgets.cpp
+        src/map_coordinates.cpp
 
         include/editor/menu_bar.h
         include/editor/hierarchy_panel.h
@@ -30,6 +31,7 @@ target_sources(tdg-editor
         include/editor/inspector_combat_properties.h
         include/editor/inspector_map_properties.h
         include/editor/inspector_reference_widgets.h
+        include/editor/map_coordinates.h
 )
 
 target_include_directories(tdg-editor

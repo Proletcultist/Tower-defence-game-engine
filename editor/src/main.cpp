@@ -8,12 +8,14 @@
 #include "editor/map_view.h"
 #include "editor/menu_bar.h"
 
+#include <optional>
+#include <variant>
+
 int main() {
   constexpr int screenWidth = 1280;
   constexpr int screenHeight = 800;
 
   SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
-
   InitWindow(screenWidth, screenHeight, "Tower Defence Level Editor");
 
   if (!IsWindowReady()) {
@@ -28,10 +30,12 @@ int main() {
   menu::Theme currentTheme = menu::Theme::Dark;
   menu::ApplyTheme(currentTheme);
 
-  float fontScale = 1.5f;
+  float fontScale = 1.15f;
   ImGui::GetIO().FontGlobalScale = fontScale;
+  ImGui::GetStyle().ScaleAllSizes(fontScale);
 
   hierarchy::HierarchyViewModel hierarchyViewModel;
+  std::optional<entity::EntityId> pendingWaypointPathId;
 
   while (!WindowShouldClose() && !exitRequested) {
     BeginDrawing();
@@ -66,17 +70,49 @@ int main() {
 
     ImGui::SameLine(0.0f, spacing);
 
-    map_view::DrawMapView(mapWidth, panelHeight);
+    const std::vector<std::pair<double, double>> *selectedWaypoints = nullptr;
+
+    const auto &selection = hierarchyViewModel.GetSelected();
+
+    if (selection) {
+      hierarchy::HierarchyItem *selectedEntity =
+          hierarchyViewModel.FindEntity(selection->entityId);
+
+      if (selectedEntity != nullptr) {
+        if (const auto *path = std::get_if<entity::EnemyPathProperties>(
+                &selectedEntity->properties)) {
+          selectedWaypoints = &path->waypoints;
+        }
+      }
+    }
+
+    const std::optional<Vector2> clickedPosition =
+        map_view::DrawMapView(mapWidth, panelHeight, selectedWaypoints,
+                              pendingWaypointPathId.has_value());
 
     ImGui::SameLine(0.0f, spacing);
 
     inspector::DrawInspectorPanel(inspectorWidth, panelHeight,
-                                  hierarchyViewModel);
+                                  hierarchyViewModel, pendingWaypointPathId);
+
+    if (clickedPosition && pendingWaypointPathId) {
+      hierarchy::HierarchyItem *pathEntity =
+          hierarchyViewModel.FindEntity(*pendingWaypointPathId);
+
+      if (pathEntity != nullptr) {
+        if (auto *path = std::get_if<entity::EnemyPathProperties>(
+                &pathEntity->properties)) {
+          path->waypoints.emplace_back(static_cast<double>(clickedPosition->x),
+                                       static_cast<double>(clickedPosition->y));
+        }
+      }
+
+      pendingWaypointPathId.reset();
+    }
 
     ImGui::End();
 
     rlImGuiEnd();
-
     EndDrawing();
   }
 

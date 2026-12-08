@@ -3,6 +3,8 @@
 #include "editor/entity_properties.h"
 #include "editor/hierarchy_view_model.h"
 
+#include <optional>
+
 namespace inspector::map_properties {
 void DrawGameMapBackgroundProperties(
     entity::GameMapBackgroundProperties &properties,
@@ -13,5 +15,7 @@ void DrawGameMapProperties(entity::GameMapProperties &properties,
 
 void DrawTextureProperties(entity::TextureProperties &properties);
 
-void DrawEnemyPathProperties(entity::EnemyPathProperties &properties);
+void DrawEnemyPathProperties(
+    entity::EnemyPathProperties &properties, entity::EntityId pathId,
+    std::optional<entity::EntityId> &pendingWaypointPathId);
 } // namespace inspector::map_properties

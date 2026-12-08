@@ -19,18 +19,16 @@ void DrawTiles(std::vector<std::vector<std::optional<entity::EntityId>>> &tiles,
     row.resize(width);
   }
 
-  ImGui::TextWrapped("Tiles");
-
-  if (!ImGui::TreeNode("##tiles")) {
+  if (!ImGui::TreeNode("Tiles")) {
     return;
   }
 
   for (std::size_t row = 0; row < tiles.size(); ++row) {
     ImGui::PushID(static_cast<int>(row));
 
-    ImGui::TextWrapped("Row %zu", row + 1);
+    const std::string rowLabel = "Row " + std::to_string(row + 1);
 
-    if (ImGui::TreeNode("##row")) {
+    if (ImGui::TreeNode(rowLabel.c_str())) {
       for (std::size_t column = 0; column < tiles[row].size(); ++column) {
         ImGui::PushID(static_cast<int>(column));
 
@@ -65,8 +63,10 @@ void DrawGameMapProperties(entity::GameMapProperties &properties,
   widgets::DrawEntityReference("Background", properties.background,
                                entity::EntityType::GameMapBackground,
                                viewModel);
+
   widgets::DrawEntityReferenceList("Spots", properties.spots,
                                    entity::EntityType::TowerSpot, viewModel);
+
   widgets::DrawEntityReferenceList("Paths", properties.paths,
                                    entity::EntityType::EnemyPath, viewModel);
 }
@@ -75,7 +75,9 @@ void DrawTextureProperties(entity::TextureProperties &properties) {
   widgets::DrawTextInput("Image path", properties.imagePath);
 }
 
-void DrawEnemyPathProperties(entity::EnemyPathProperties &properties) {
-  widgets::DrawWaypoints(properties.waypoints);
+void DrawEnemyPathProperties(
+    entity::EnemyPathProperties &properties, entity::EntityId pathId,
+    std::optional<entity::EntityId> &pendingWaypointPathId) {
+  widgets::DrawWaypoints(properties.waypoints, pathId, pendingWaypointPathId);
 }
 } // namespace inspector::map_properties

@@ -3,6 +3,12 @@
 #include "imgui.h"
 
 #include <cfloat>
+#include <cstdio>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace inspector::widgets {
 namespace {
@@ -50,12 +56,7 @@ void DrawTextInput(const char *label, std::string &value) {
   ImGui::TextWrapped("%s", label);
 
   char buffer[512]{};
-  const int written =
-      std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
-
-  if (written < 0) {
-    return;
-  }
+  std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
 
   ImGui::SetNextItemWidth(-FLT_MIN);
   ImGui::PushID(label);
@@ -102,17 +103,18 @@ bool DrawEntityReference(const char *label,
                          entity::EntityType targetType,
                          const hierarchy::HierarchyViewModel &viewModel,
                          bool allowNone) {
+  ImGui::TextWrapped("%s", label);
+
   const auto *items = viewModel.FindProjectItems(targetType);
 
   const char *preview = selectedId
                             ? FindEntityName(viewModel, targetType, *selectedId)
                             : (allowNone ? "None" : "Select entity");
 
-  ImGui::TextWrapped("%s", label);
   ImGui::SetNextItemWidth(-FLT_MIN);
   ImGui::PushID(label);
 
-  if (!ImGui::BeginCombo("##entity", preview)) {
+  if (!ImGui::BeginCombo("##value", preview)) {
     ImGui::PopID();
     return false;
   }
@@ -120,14 +122,14 @@ bool DrawEntityReference(const char *label,
   bool changed = false;
 
   if (allowNone) {
-    const bool isNoneSelected = !selectedId;
+    const bool noneSelected = !selectedId;
 
-    if (ImGui::Selectable("None", isNoneSelected) && selectedId) {
+    if (ImGui::Selectable("None", noneSelected) && selectedId) {
       selectedId.reset();
       changed = true;
     }
 
-    if (isNoneSelected) {
+    if (noneSelected) {
       ImGui::SetItemDefaultFocus();
     }
   }
@@ -136,16 +138,16 @@ bool DrawEntityReference(const char *label,
     for (const hierarchy::HierarchyItem &item : *items) {
       ImGui::PushID(static_cast<int>(item.id));
 
-      const bool selected = selectedId && *selectedId == item.id;
+      const bool isSelected = selectedId && *selectedId == item.id;
 
-      if (ImGui::Selectable(item.name.c_str(), selected)) {
+      if (ImGui::Selectable(item.name.c_str(), isSelected)) {
         if (!selectedId || *selectedId != item.id) {
           selectedId = item.id;
           changed = true;
         }
       }
 
-      if (selected) {
+      if (isSelected) {
         ImGui::SetItemDefaultFocus();
       }
 
@@ -163,11 +165,7 @@ void DrawEntityReferenceList(const char *label,
                              std::vector<entity::EntityId> &ids,
                              entity::EntityType targetType,
                              const hierarchy::HierarchyViewModel &viewModel) {
-  ImGui::PushID(label);
-  ImGui::TextWrapped("%s", label);
-
-  if (!ImGui::TreeNode("##items")) {
-    ImGui::PopID();
+  if (!ImGui::TreeNode(label)) {
     return;
   }
 
@@ -177,24 +175,24 @@ void DrawEntityReferenceList(const char *label,
     ImGui::PushID(static_cast<int>(index));
 
     std::optional<entity::EntityId> selectedId = ids[index];
-
     DrawEntityReference("Entity", selectedId, targetType, viewModel);
 
     if (selectedId) {
       ids[index] = *selectedId;
     }
 
-    if (ImGui::Button("Remove")) {
+    if (ImGui::SmallButton("Remove")) {
       indexToRemove = static_cast<int>(index);
     }
 
-    ImGui::Separator();
     ImGui::PopID();
   }
 
   if (indexToRemove >= 0) {
     ids.erase(ids.begin() + indexToRemove);
   }
+
+  ImGui::PushID(label);
 
   std::optional<entity::EntityId> newId;
 
@@ -203,8 +201,8 @@ void DrawEntityReferenceList(const char *label,
     ids.push_back(*newId);
   }
 
-  ImGui::TreePop();
   ImGui::PopID();
+  ImGui::TreePop();
 }
 
 void DrawEntityReferencePairs(
@@ -212,11 +210,7 @@ void DrawEntityReferencePairs(
     std::vector<std::pair<unsigned int, entity::EntityId>> &values,
     const char *numberLabel, entity::EntityType targetType,
     const hierarchy::HierarchyViewModel &viewModel) {
-  ImGui::PushID(label);
-  ImGui::TextWrapped("%s", label);
-
-  if (!ImGui::TreeNode("##items")) {
-    ImGui::PopID();
+  if (!ImGui::TreeNode(label)) {
     return;
   }
 
@@ -235,7 +229,7 @@ void DrawEntityReferencePairs(
       values[index].second = *selectedId;
     }
 
-    if (ImGui::Button("Remove")) {
+    if (ImGui::SmallButton("Remove")) {
       indexToRemove = static_cast<int>(index);
     }
 
@@ -247,25 +241,22 @@ void DrawEntityReferencePairs(
     values.erase(values.begin() + indexToRemove);
   }
 
-  unsigned int newNumber = 0;
-  DrawUnsigned(numberLabel, newNumber);
+  ImGui::PushID(label);
 
   std::optional<entity::EntityId> newId;
 
   if (DrawEntityReference("Add entity", newId, targetType, viewModel, false) &&
       newId) {
-    values.emplace_back(newNumber, *newId);
+    values.emplace_back(0, *newId);
   }
 
-  ImGui::TreePop();
   ImGui::PopID();
+  ImGui::TreePop();
 }
 
 void DrawEffectMultipliers(std::map<entity::EntityId, double> &multipliers,
                            const hierarchy::HierarchyViewModel &viewModel) {
-  ImGui::TextWrapped("Effect multipliers");
-
-  if (!ImGui::TreeNode("##effectMultipliers")) {
+  if (!ImGui::TreeNode("Effect multipliers")) {
     return;
   }
 
@@ -274,12 +265,13 @@ void DrawEffectMultipliers(std::map<entity::EntityId, double> &multipliers,
   for (auto &[effectId, multiplier] : multipliers) {
     ImGui::PushID(static_cast<int>(effectId));
 
-    ImGui::TextWrapped(
+    ImGui::Text(
         "Effect: %s",
         FindEntityName(viewModel, entity::EntityType::Effect, effectId));
+
     DrawDouble("Multiplier", multiplier);
 
-    if (ImGui::Button("Remove")) {
+    if (ImGui::SmallButton("Remove")) {
       idToRemove = effectId;
     }
 
@@ -291,6 +283,8 @@ void DrawEffectMultipliers(std::map<entity::EntityId, double> &multipliers,
     multipliers.erase(*idToRemove);
   }
 
+  ImGui::PushID("AddEffectMultiplier");
+
   std::optional<entity::EntityId> newEffectId;
 
   if (DrawEntityReference("Add effect", newEffectId, entity::EntityType::Effect,
@@ -299,13 +293,14 @@ void DrawEffectMultipliers(std::map<entity::EntityId, double> &multipliers,
     multipliers.emplace(*newEffectId, 1.0);
   }
 
+  ImGui::PopID();
   ImGui::TreePop();
 }
 
-void DrawWaypoints(std::vector<std::pair<double, double>> &waypoints) {
-  ImGui::TextWrapped("Waypoints");
-
-  if (!ImGui::TreeNode("##waypoints")) {
+void DrawWaypoints(std::vector<std::pair<double, double>> &waypoints,
+                   entity::EntityId pathId,
+                   std::optional<entity::EntityId> &pendingWaypointPathId) {
+  if (!ImGui::TreeNode("Waypoints")) {
     return;
   }
 
@@ -314,11 +309,11 @@ void DrawWaypoints(std::vector<std::pair<double, double>> &waypoints) {
   for (std::size_t index = 0; index < waypoints.size(); ++index) {
     ImGui::PushID(static_cast<int>(index));
 
-    ImGui::TextWrapped("Waypoint %d", static_cast<int>(index + 1));
+    ImGui::Text("Waypoint %d", static_cast<int>(index + 1));
     DrawDouble("X", waypoints[index].first);
     DrawDouble("Y", waypoints[index].second);
 
-    if (ImGui::Button("Remove waypoint")) {
+    if (ImGui::SmallButton("Remove waypoint")) {
       indexToRemove = static_cast<int>(index);
     }
 
@@ -330,8 +325,14 @@ void DrawWaypoints(std::vector<std::pair<double, double>> &waypoints) {
     waypoints.erase(waypoints.begin() + indexToRemove);
   }
 
-  if (ImGui::Button("Add waypoint")) {
-    waypoints.emplace_back(0.0, 0.0);
+  if (pendingWaypointPathId == pathId) {
+    ImGui::TextWrapped("Click on the map to place the waypoint.");
+
+    if (ImGui::Button("Cancel placement")) {
+      pendingWaypointPathId.reset();
+    }
+  } else if (ImGui::Button("Add waypoint")) {
+    pendingWaypointPathId = pathId;
   }
 
   ImGui::TreePop();
