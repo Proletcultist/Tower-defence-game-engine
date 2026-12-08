@@ -16,7 +16,8 @@
 
 namespace libgamerepo {
 namespace bsonutils {
-static std::expected<bsoncxx::types::bson_value::view,
+
+std::expected<bsoncxx::types::bson_value::view,
                      entity::error::EntityDeserializationError>
 getBsonFieldValue(bsoncxx::document::view bson, std::string fieldname) {
     bsoncxx::document::element elem = bson[fieldname];
@@ -27,7 +28,16 @@ getBsonFieldValue(bsoncxx::document::view bson, std::string fieldname) {
     }
 }
 
-static std::expected<int32_t, entity::error::EntityDeserializationError>
+std::optional<bsoncxx::types::bson_value::view>
+getBsonValueAsOptionalValue(bsoncxx::types::bson_value::view val) {
+    if (val.type() == bsoncxx::type::k_null) {
+        return std::nullopt;
+    } else {
+        return val;
+    }
+}
+
+std::expected<int32_t, entity::error::EntityDeserializationError>
 getBsonValueAsI32(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_int32) {
         return std::unexpected(
@@ -37,7 +47,7 @@ getBsonValueAsI32(bsoncxx::types::bson_value::view val) {
     }
 }
 
-static std::expected<std::string, entity::error::EntityDeserializationError>
+std::expected<std::string, entity::error::EntityDeserializationError>
 getBsonValueAsString(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_string) {
         return std::unexpected(
@@ -47,7 +57,7 @@ getBsonValueAsString(bsoncxx::types::bson_value::view val) {
     }
 }
 
-static std::expected<bsoncxx::document::view,
+std::expected<bsoncxx::document::view,
                      entity::error::EntityDeserializationError>
 getBsonValueAsBsonDocument(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_document) {
@@ -58,7 +68,7 @@ getBsonValueAsBsonDocument(bsoncxx::types::bson_value::view val) {
     }
 }
 
-static std::expected<bsoncxx::array::view,
+std::expected<bsoncxx::array::view,
                      entity::error::EntityDeserializationError>
 getBsonValueAsBsonArray(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_array) {
@@ -103,7 +113,7 @@ template <class T, class F> static auto foldBsonArrayToSet(F deserializer) {
     };
 }
 
-static auto addFieldNameContext(std::string name) {
+auto addFieldNameContext(std::string name) {
     return [name](entity::error::EntityDeserializationError err)
                -> entity::error::EntityDeserializationError {
         return entity::error::FieldDeserializationError(name, std::move(err));
