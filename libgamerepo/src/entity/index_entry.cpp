@@ -27,17 +27,17 @@ entity::EntityIndexEntry::fromBson(bsoncxx::document::view bson) {
     auto expected_f_relationships =
         bsonutils::getBsonFieldValue(bson, "forward_relationships")
             .and_then(bsonutils::getBsonValueAsBsonArray)
-            .and_then(bsonutils::foldBsonArrayToSet<EntityRelatioship>(
+            .and_then(bsonutils::foldBsonArrayToSet<AnyRelationship>(
                 [](bsoncxx::types::bson_value::view val) {
                     return bsonutils::getBsonValueAsBsonDocument(val).and_then(
-                        EntityRelatioship::fromBson);
+                        AnyRelationship::fromBson);
                 }))
             .transform_error(
                 bsonutils::addFieldNameContext("forward_relationships"));
     if (!expected_f_relationships) {
         return std::unexpected(std::move(expected_f_relationships).error());
     }
-    std::set<EntityRelatioship> forward_relationships =
+    std::set<AnyRelationship> forward_relationships =
         *expected_f_relationships;
 
     return EntityIndexEntry(metadata, forward_relationships);

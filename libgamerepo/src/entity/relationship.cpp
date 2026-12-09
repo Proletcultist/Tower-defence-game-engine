@@ -6,13 +6,14 @@
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
 #include "bsoncxx/types.hpp"
+#include "libgamerepo/entity/entity.h"
 #include "libgamerepo/bson_utils.h"
 #include "libgamerepo/entity/relationship.h"
 #include "libgamerepo/entity/relationship_kind.h"
 
 using namespace libgamerepo;
 
-bsoncxx::document::value entity::EntityRelatioship::toBson() const {
+bsoncxx::document::value entity::AnyRelationship::toBson() const {
     using bsoncxx::builder::basic::kvp;
 
     bsoncxx::types::b_int32 kind = getKind().toBson();
@@ -22,9 +23,9 @@ bsoncxx::document::value entity::EntityRelatioship::toBson() const {
                                                   kvp("id", id));
 }
 
-std::expected<entity::EntityRelatioship,
+std::expected<entity::AnyRelationship,
               entity::error::EntityDeserializationError>
-entity::EntityRelatioship::fromBson(bsoncxx::document::view bson) {
+entity::AnyRelationship::fromBson(bsoncxx::document::view bson) {
     auto expected_kind =
         bsonutils::getBsonFieldValue(bson, "kind")
             .and_then(bsonutils::getBsonValueAsBsonI32)
@@ -45,5 +46,5 @@ entity::EntityRelatioship::fromBson(bsoncxx::document::view bson) {
     }
     uint32_t id = *expected_id;
 
-    return EntityRelatioship(kind, id);
+    return AnyRelationship(kind, id);
 }

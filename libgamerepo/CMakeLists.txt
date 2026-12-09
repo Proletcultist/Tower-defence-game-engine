@@ -12,6 +12,7 @@ target_sources(libgamerepo
         src/entity/type.cpp
         src/entity/index_entry.cpp
         src/entity/subtype/poisoning_effect.cpp
+        src/entity/subtype/game_level.cpp
         src/repository/repository.cpp
     PUBLIC
         FILE_SET HEADERS
@@ -26,6 +27,7 @@ target_sources(libgamerepo
               include/libgamerepo/entity/subtypes.h
               include/libgamerepo/entity/type.h
               include/libgamerepo/entity/subtype/poisoning_effect.h
+              include/libgamerepo/entity/subtype/game_level.h
               include/libgamerepo/repository/repository.h
               include/libgamerepo/repository/repository_error.h
               include/libgamerepo/bson_utils.h

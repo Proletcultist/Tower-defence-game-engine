@@ -19,20 +19,20 @@ class EntityIndexEntry {
 
   private:
     const EntityMetadata metadata;
-    const std::set<EntityRelatioship> forward_relationships;
+    const std::set<AnyRelationship> forward_relationships;
 
     static std::expected<EntityIndexEntry, error::EntityDeserializationError>
     fromBson(bsoncxx::document::view bson);
 
   protected:
     EntityIndexEntry(EntityMetadata metadata,
-                     std::set<EntityRelatioship> forward_relationships)
+                     std::set<AnyRelationship> forward_relationships)
         : metadata(std::move(metadata)),
           forward_relationships(std::move(forward_relationships)) {}
 
   public:
     const EntityMetadata &getMetadata() const { return metadata; }
-    const std::set<EntityRelatioship> &getForwardRelationships() const {
+    const std::set<AnyRelationship> &getForwardRelationships() const {
         return forward_relationships;
     }
 };

@@ -28,15 +28,6 @@ static getBsonFieldValue(bsoncxx::document::view bson, std::string fieldname) {
     }
 }
 
-std::optional<bsoncxx::types::bson_value::view>
-static getBsonValueAsOptionalValue(bsoncxx::types::bson_value::view val) {
-    if (val.type() == bsoncxx::type::k_null) {
-        return std::nullopt;
-    } else {
-        return val;
-    }
-}
-
 std::expected<bsoncxx::types::b_int32, entity::error::EntityDeserializationError>
 static getBsonValueAsBsonI32(bsoncxx::types::bson_value::view val) {
     if (val.type() != bsoncxx::type::k_int32) {
@@ -44,6 +35,16 @@ static getBsonValueAsBsonI32(bsoncxx::types::bson_value::view val) {
             entity::error::WrongBsonValueType(bsoncxx::type::k_int32));
     } else {
         return val.get_int32();
+    }
+}
+
+std::expected<bsoncxx::types::b_double, entity::error::EntityDeserializationError>
+static getBsonValueAsBsonDouble(bsoncxx::types::bson_value::view val) {
+    if (val.type() != bsoncxx::type::k_double) {
+        return std::unexpected(
+            entity::error::WrongBsonValueType(bsoncxx::type::k_double));
+    } else {
+        return val.get_double();
     }
 }
 
@@ -77,6 +78,16 @@ static getBsonValueAsBsonArray(bsoncxx::types::bson_value::view val) {
     } else {
         return val.get_array();
     }
+}
+
+template <class T, class F> static auto unwrapBsonOptionalValue(F deserializer) {
+    return [deserializer](bsoncxx::types::bson_value::view val) -> std::expected<std::optional<T>, entity::error::EntityDeserializationError> {
+        if (val.type() == bsoncxx::type::k_null) {
+            return std::nullopt;
+        } else {
+            return deserializer(val);
+        }
+    };
 }
 
 template <class T, class F> static auto foldBsonArrayToVector(F deserializer) {

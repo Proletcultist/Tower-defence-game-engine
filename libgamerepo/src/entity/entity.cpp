@@ -13,8 +13,8 @@ bsoncxx::document::value entity::Entity::toBson() const {
     bsoncxx::document::value properties = getPropertiesAsBson();
 
     bsoncxx::builder::basic::array f_relationships_builder;
-    for (const EntityRelatioship &entity : getForwardRelationships()) {
-        f_relationships_builder.append(entity.toBson());
+    for (const AnyRelationship &rel : getForwardRelationships()) {
+        f_relationships_builder.append(rel.toBson());
     }
     bsoncxx::array::value forward_relationships =
         f_relationships_builder.extract();

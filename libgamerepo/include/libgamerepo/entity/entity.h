@@ -27,7 +27,7 @@ class Entity {
   protected:
     Entity(EntityMetadata metadata) : metadata(std::move(metadata)) {}
     virtual bsoncxx::document::value getPropertiesAsBson() const = 0;
-    virtual std::set<EntityRelatioship> getForwardRelationships() const = 0;
+    virtual std::set<AnyRelationship> getForwardRelationships() const = 0;
 
     bsoncxx::document::value toBson() const;
 
