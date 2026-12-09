@@ -1,30 +1,25 @@
 #pragma once
 
-#include <cstdint>
+#include <cstddef>
 #include <optional>
-#include <string>
 #include <vector>
 
+#include "engine/engine_tower_spot.h"
+#include "engine/tower_type.h"
 #include "raylib.h"
 
 namespace engine {
-struct UpgradeOption {
-  uint32_t towerTypeId = 0;
-  std::string name;
-  int32_t price = 0;
-  bool affordable = false;
-};
-
 class TowerUpgradeMenu {
 public:
-  void showUpgrades(uint32_t spotId, Vector2 position,
-                    std::vector<UpgradeOption> options);
+  void showUpgrades(EngineTowerSpot &towerSpot,
+                    std::vector<TowerOption> availableOptions,
+                    std::vector<TowerOption> unavailableOptions);
 
   void close() noexcept;
   bool isOpen() const noexcept;
-  uint32_t getSpotId() const noexcept;
+  EngineTowerSpot *getOpenedFor() const noexcept;
 
-  std::optional<uint32_t> handleInput(bool &closeRequseted) const;
+  std::optional<TowerOption> handleInput(bool &closeRequseted) const;
   void draw() const;
 
 private:
@@ -32,8 +27,8 @@ private:
   Rectangle frame() const noexcept;
 
   bool isOpen_ = false;
-  uint32_t spotId_ = 0;
-  Vector2 position_{0.0f, 0.0f};
-  std::vector<UpgradeOption> options_;
+  EngineTowerSpot *openedFor_ = nullptr;
+  std::vector<TowerOption> availableOptions_;
+  std::vector<TowerOption> unavailableOptions_;
 };
 } // namespace engine

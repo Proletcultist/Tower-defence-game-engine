@@ -1,12 +1,17 @@
 #include "engine/player_input_controller.h"
+#include "engine/tower_actions_menu_view.h"
+#include "engine/tower_upgrade_menu.h"
 
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace engine {
-PlayerInputController::PlayerInputController(EngineState &engineState,
-                                             GameHUD &gameHUD) noexcept
-    : engineState_(engineState), gameHUD_(gameHUD) {}
+PlayerInputController::PlayerInputController(
+    EngineState &engineState, GameHUD &gameHUD,
+    TowerActionsMenuView &actionsMenu, TowerUpgradeMenu &upgradeMenu) noexcept
+    : engineState_(engineState), gameHUD_(gameHUD), actionsMenu_(actionsMenu),
+      upgradeMenu_(upgradeMenu) {}
 
 bool PlayerInputController::hasTower(uint32_t spotId) const {
   return engineState_.getGameState().getTowerSpot(spotId).hasTower();
@@ -68,6 +73,40 @@ void PlayerInputController::sellTower(EngineTowerSpot &towerSpot) {
   gameHUD_.updateMoney(gameState.getMoney());
 }
 
+void PlayerInputController::openActionsMenuForTower(
+    EngineTowerSpot &towerSpot) {
+  const auto &options = getUpgradeOptions(towerSpot);
+  const bool canSell = hasTower(towerSpot.getId());
+  const bool canUpgrade = std::any_of(
+      options.begin(), options.end(),
+      [](const TowerOption &option) { return option.second != nullptr; });
+
+  if (canSell || canUpgrade)
+    actionsMenu_.showForTower(towerSpot, canSell, canUpgrade);
+}
+
+void PlayerInputController::openUpgradeMenuForTower(
+    EngineTowerSpot &towerSpot) {
+  const int64_t money = engineState_.getGameState().getMoney();
+  std::vector<TowerOption> available;
+  std::vector<TowerOption> unavailable;
+
+  for (const TowerOption &option : getUpgradeOptions(towerSpot)) {
+    const auto &[price, type] = option;
+
+    if (!type)
+      continue;
+
+    if (money >= price)
+      available.push_back(option);
+    else
+      unavailable.push_back(option);
+  }
+
+  upgradeMenu_.showUpgrades(towerSpot, std::move(available),
+                            std::move(unavailable));
+}
+
 // private
 bool PlayerInputController::spendMoney(uint32_t cost) {
   GameState &gameState = engineState_.getGameState();
@@ -78,5 +117,13 @@ bool PlayerInputController::spendMoney(uint32_t cost) {
   gameState.setMoney(static_cast<int32_t>(money - cost));
   gameHUD_.updateMoney(gameState.getMoney());
   return true;
+}
+
+const std::vector<TowerOption> &PlayerInputController::getUpgradeOptions(
+    const EngineTowerSpot &towerSpot) const {
+  if (const TowerType *current = towerSpot.getTowerType())
+    return current->getPromotions();
+
+  return towerSpot.getBuildableTowers();
 }
 } // namespace engine

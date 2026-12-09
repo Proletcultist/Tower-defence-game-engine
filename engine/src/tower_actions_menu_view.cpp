@@ -1,35 +1,40 @@
 #include "engine/tower_actions_menu_view.h"
 
+#include <algorithm>
+
 namespace engine {
 constexpr float buttonWidth = 110.0f;
 constexpr float buttonHeight = 30.0f;
 constexpr float padding = 6.0f;
 constexpr int fontSize = 18;
 
-void TowerActionsMenuView::showForTower(uint32_t spotId, Vector2 position,
-                                        bool hasTower) {
-  spotId_ = spotId;
-  position_ = position;
-  hasTower_ = hasTower;
+void TowerActionsMenuView::showForTower(EngineTowerSpot &towerSpot,
+                                        bool canSell, bool canUpgrade) {
+  openedFor_ = &towerSpot;
+  canSell_ = canSell;
+  canUpgrade_ = canUpgrade;
   isOpen_ = true;
 }
 
-void TowerActionsMenuView::close() noexcept { isOpen_ = false; }
+void TowerActionsMenuView::close() noexcept {
+  isOpen_ = false;
+  openedFor_ = nullptr;
+}
 
 bool TowerActionsMenuView::isOpen() const noexcept { return isOpen_; }
 
-uint32_t TowerActionsMenuView::getSpotId() const noexcept { return spotId_; }
-
-Vector2 TowerActionsMenuView::getPosition() const noexcept { return position_; }
+EngineTowerSpot *TowerActionsMenuView::getOpenedFor() const noexcept {
+  return openedFor_;
+}
 
 TowerAction TowerActionsMenuView::handleInput() const {
   if (!isOpen_ || !IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     return TowerAction::None;
 
   const Vector2 mouse = GetMousePosition();
-  if (CheckCollisionPointRec(mouse, upgradeButton()))
+  if (canUpgrade_ && CheckCollisionPointRec(mouse, upgradeButton()))
     return TowerAction::Upgrade;
-  if (hasTower_ && CheckCollisionPointRec(mouse, sellButton()))
+  if (canSell_ && CheckCollisionPointRec(mouse, sellButton()))
     return TowerAction::Sell;
   if (!CheckCollisionPointRec(mouse, frame()))
     return TowerAction::Close;
@@ -43,9 +48,11 @@ void TowerActionsMenuView::draw() const {
 
   DrawRectangleRec(frame(), RAYWHITE);
   DrawRectangleLinesEx(frame(), 1.0f, DARKGRAY);
-  drawButton(upgradeButton(), hasTower_ ? "Upgrade" : "Build");
 
-  if (hasTower_)
+  if (canUpgrade_)
+    drawButton(upgradeButton(), canSell_ ? "Upgrade" : "Build");
+
+  if (canSell_)
     drawButton(sellButton(), "Sell");
 }
 
@@ -61,18 +68,29 @@ void TowerActionsMenuView::drawButton(Rectangle rect, const char *text) {
 }
 
 Rectangle TowerActionsMenuView::upgradeButton() const noexcept {
-  return {position_.x + padding, position_.y + padding, buttonWidth,
-          buttonHeight};
+  const Rectangle bounds = frame();
+  return {bounds.x + padding, bounds.y + padding, buttonWidth, buttonHeight};
 }
 
 Rectangle TowerActionsMenuView::sellButton() const noexcept {
-  return {position_.x + padding, position_.y + 2 * padding + buttonHeight,
-          buttonWidth, buttonHeight};
+  Rectangle rect = upgradeButton();
+  if (canUpgrade_)
+    rect.y += buttonHeight + padding;
+
+  return rect;
 }
 
 Rectangle TowerActionsMenuView::frame() const noexcept {
-  const int buttons = hasTower_ ? 2 : 1;
-  return {position_.x, position_.y, buttonWidth + 2 * padding,
-          buttons * buttonHeight + (buttons + 1) * padding};
+  const int buttons =
+      static_cast<int>(canSell_) + static_cast<int>(canUpgrade_);
+  const float width = buttonHeight + 2 * padding;
+  const float height = buttons * buttonHeight + (buttons + 1) * padding;
+
+  const float x = static_cast<float>(openedFor_->getX()) + 25.0f;
+  const float y = static_cast<float>(openedFor_->getY());
+
+  return {std::clamp(x, 0.0f, std::max(0.0f, GetScreenWidth() - width)),
+          std::clamp(y, 0.0f, std::max(0.0f, GetScreenHeight() - height)),
+          width, height};
 }
 } // namespace engine

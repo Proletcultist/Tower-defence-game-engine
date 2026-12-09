@@ -1,7 +1,6 @@
 #pragma once
 
-#include <cstdint>
-
+#include "engine/engine_tower_spot.h"
 #include "raylib.h"
 
 namespace engine {
@@ -9,12 +8,11 @@ enum class TowerAction { None, Upgrade, Sell, Close };
 
 class TowerActionsMenuView {
 public:
-  void showForTower(uint32_t spotId, Vector2 position, bool hasTower);
+  void showForTower(EngineTowerSpot &towerSpot, bool canSell, bool canUpgrade);
 
   void close() noexcept;
   bool isOpen() const noexcept;
-  uint32_t getSpotId() const noexcept;
-  Vector2 getPosition() const noexcept; // added for beauty
+  EngineTowerSpot *getOpenedFor() const noexcept;
 
   TowerAction handleInput() const;
   void draw() const;
@@ -27,8 +25,8 @@ private:
   Rectangle frame() const noexcept;
 
   bool isOpen_ = false;
-  bool hasTower_ = false;
-  uint32_t spotId_ = 0;
-  Vector2 position_{0.0f, 0.0f};
+  EngineTowerSpot *openedFor_ = nullptr;
+  bool canSell_ = false;
+  bool canUpgrade_ = false;
 };
 } // namespace engine
