@@ -10,10 +10,11 @@ class WrongBsonValueType;
 class WrongEntityTypeValue;
 class WrongEntityRelationKindValue;
 class FieldDeserializationError;
-class WrongEntityType;
+class UnexpectedEntityType;
+class WrongDamageKindValue;
 using EntityDeserializationError = std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
-                     FieldDeserializationError, WrongEntityType,
-                     WrongEntityRelationKindValue>;
+                     FieldDeserializationError, UnexpectedEntityType,
+                     WrongEntityRelationKindValue, WrongDamageKindValue>;
 }
 }
 }

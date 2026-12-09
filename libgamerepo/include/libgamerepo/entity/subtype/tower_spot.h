@@ -59,7 +59,7 @@ class TowerSpot : public Entity {
     TowerSpot(uint32_t id) : TowerSpot(id, "TowerSpot", 0, 0, std::nullopt, {}) {}
 
     double getX() const { return x; }
-    uint32_t getY() const { return y; }
+    double getY() const { return y; }
     std::optional<IncludeEntityRelationship<Texture>> getTexture() const { return texture; }
     const std::vector<std::pair<uint32_t, IncludeEntityRelationship<TowerType>>> &getBuildableTowers() const { return buildableTowers; }
 };

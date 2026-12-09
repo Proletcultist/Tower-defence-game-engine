@@ -20,6 +20,7 @@ namespace entity {
 namespace subtype {
 class HealingAbility : public Ability {
     friend class Entity;
+    friend class Ability;
 
   private:
     const uint32_t HP;

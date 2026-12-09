@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <expected>
 #include <set>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,17 @@ static getBsonFieldValue(bsoncxx::document::view bson, std::string fieldname) {
         return std::unexpected(entity::error::MissingField());
     } else {
         return elem.get_value();
+    }
+}
+
+std::expected<std::vector<uint8_t>, entity::error::EntityDeserializationError>
+static getBsonValueAsBytes(bsoncxx::types::bson_value::view val) {
+    if (val.type() != bsoncxx::type::k_binary) {
+        return std::unexpected(
+            entity::error::WrongBsonValueType(bsoncxx::type::k_binary));
+    } else {
+        bsoncxx::types::b_binary binary = val.get_binary();
+        return std::vector<uint8_t>(binary.bytes, binary.bytes + binary.size);
     }
 }
 
@@ -102,6 +114,23 @@ template <class T, class F> static auto foldBsonArrayToVector(F deserializer) {
                 return std::unexpected(std::move(expected_val).error());
             }
             ret.push_back(*expected_val);
+        }
+        return ret;
+    };
+}
+
+template <class T, class E, class F> static auto foldBsonArrayToMap(F deserializer) {
+    return [deserializer](bsoncxx::array::view arr)
+               -> std::expected<std::map<T, E>,
+                                entity::error::EntityDeserializationError> {
+        std::map<T, E> ret;
+        for (bsoncxx::array::element el : arr) {
+            std::expected<std::pair<T, E>, entity::error::EntityDeserializationError>
+                expected_val = deserializer(el.get_value());
+            if (!expected_val) {
+                return std::unexpected(std::move(expected_val).error());
+            }
+            ret.emplace(expected_val->first, expected_val->second);
         }
         return ret;
     };

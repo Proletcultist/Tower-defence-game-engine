@@ -20,6 +20,7 @@ namespace entity {
 namespace subtype {
 class SlownessEffect : public Effect {
     friend class Entity;
+    friend class Effect;
 
   private:
     const double multiplier;

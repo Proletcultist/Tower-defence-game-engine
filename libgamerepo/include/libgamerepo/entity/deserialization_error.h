@@ -15,12 +15,15 @@ class WrongBsonValueType;
 class WrongEntityTypeValue;
 class WrongEntityRelationKindValue;
 class FieldDeserializationError;
-class WrongEntityType;
+class UnexpectedEntityType;
+class WrongDamageKindValue;
 using EntityDeserializationError = std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
-                     FieldDeserializationError, WrongEntityType,
-                     WrongEntityRelationKindValue>;
+                     FieldDeserializationError, UnexpectedEntityType,
+                     WrongEntityRelationKindValue, WrongDamageKindValue>;
 
 class MissingField {};
+
+class WrongDamageKindValue {};
 
 class WrongBsonValueType {
   private:
@@ -37,16 +40,13 @@ class WrongEntityTypeValue {};
 
 class WrongEntityRelationKindValue {};
 
-class WrongEntityType {
+class UnexpectedEntityType {
   private:
-    const entity::EntityType expectedType;
     const entity::EntityType actualType;
 
   public:
-    WrongEntityType(entity::EntityType expectedType,
-                    entity::EntityType actualType)
-        : expectedType(expectedType), actualType(actualType) {}
-    entity::EntityType getExpectedType() { return expectedType; }
+    UnexpectedEntityType(entity::EntityType actualType)
+        : actualType(actualType) {}
     entity::EntityType getActualType() { return actualType; }
 };
 

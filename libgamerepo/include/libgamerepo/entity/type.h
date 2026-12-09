@@ -35,8 +35,6 @@ class EntityType {
     fromBson(bsoncxx::types::b_int32 bson);
     bsoncxx::types::b_int32 toBson() const;
 
-  private:
-
     operator Value() const { return value; }
     static std::optional<EntityType> fromUnderlying(int32_t und) {
         switch (und) {
@@ -76,6 +74,8 @@ class EntityType {
             return {};
         }
     }
+
+  private:
     int32_t toUnderlying() const { return static_cast<int32_t>(value); }
 
     const Value value;

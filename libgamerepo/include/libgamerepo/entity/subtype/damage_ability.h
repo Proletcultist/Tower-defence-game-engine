@@ -21,6 +21,7 @@ namespace entity {
 namespace subtype {
 class DamageAbility : public Ability {
     friend class Entity;
+    friend class Ability;
 
   private:
     const std::optional<IncludeEntityRelationship<DamageType>> damageType;

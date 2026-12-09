@@ -17,16 +17,25 @@
 namespace libgamerepo {
 namespace entity {
 namespace subtype {
+
+class ImageData {
+  private:
+    // In format '.png'
+    std::string extension;
+    std::vector<uint8_t> bytes;
+  public:
+    ImageData(std::string extension, std::vector<uint8_t> bytes) 
+        : extension(std::move(extension)), bytes(std::move(bytes)) {}
+
+    static std::expected<ImageData, error::EntityDeserializationError>
+    fromBson(bsoncxx::document::view bson);
+    bsoncxx::document::value toBson() const;
+};
+
 class Texture : public Entity {
     friend class Entity;
 
   public:
-    struct ImageData {
-        // In format '.png'
-        std::string extension;
-        std::vector<uint8_t> bytes;
-    };
-
     Texture(uint32_t id, std::string name,
                     std::optional<ImageData> image)
         : Entity(entity::EntityMetadata(id, EntityType::Texture,

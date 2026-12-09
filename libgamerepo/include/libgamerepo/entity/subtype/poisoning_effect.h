@@ -20,6 +20,7 @@ namespace entity {
 namespace subtype {
 class PoisoningEffect : public Effect {
     friend class Entity;
+    friend class Effect;
 
   private:
     const uint32_t damage;
