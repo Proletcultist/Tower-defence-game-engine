@@ -30,20 +30,20 @@ class GameRepository {
     std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer;
     uint32_t next_id;
 
-    std::filesystem::path root_path;
-
-    GameRepository(std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer,
-                   uint32_t next_id, std::filesystem::path root_path)
-        : buffer(std::move(buffer)), next_id(next_id),
-          root_path(std::move(root_path)) {}
-
   public:
-    static std::expected<GameRepository, error::GameRepositoryOpeningError>
-    open(std::filesystem::path root_path);
+    GameRepository(std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer, uint32_t next_id)
+        : buffer(std::move(buffer)), next_id(next_id) {}
+
+    static std::expected<GameRepository, error::GameRepositoryReadingError>
+    read(std::filesystem::path root_path);
     static std::expected<GameRepository, error::GameRepositoryCreationError>
     create(std::filesystem::path root_path);
 
+    std::expected<void, error::FilesystemError>
+    write(std::filesystem::path root_path) const;
+
     const std::map<uint32_t, std::unique_ptr<entity::Entity>> &getEntities() const { return buffer; }
+    uint32_t getNextId() const { return next_id; }
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
@@ -73,8 +73,6 @@ class GameRepository {
 
         return {};
     }
-
-    std::expected<void, error::FilesystemError> flush() const;
 };
 } // namespace repository
 } // namespace libgamerepo

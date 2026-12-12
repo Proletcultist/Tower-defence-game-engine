@@ -46,10 +46,10 @@ repository::GameRepository::create(std::filesystem::path root_path) {
         }
     }
 
-    repository::GameRepository rep = GameRepository({}, 0, root_path);
+    repository::GameRepository rep = GameRepository({}, 0);
 
     // Flush the empty repository, so the file with it is created
-    auto flush_res = rep.flush();
+    auto flush_res = rep.write(root_path);
     if (!flush_res) {
         return std::unexpected(flush_res.error());
     }
@@ -58,8 +58,8 @@ repository::GameRepository::create(std::filesystem::path root_path) {
 }
 
 std::expected<repository::GameRepository,
-              repository::error::GameRepositoryOpeningError>
-repository::GameRepository::open(std::filesystem::path root_path) {
+              repository::error::GameRepositoryReadingError>
+repository::GameRepository::read(std::filesystem::path root_path) {
     std::error_code err;
 
     if (!std::filesystem::exists(root_path, err)) {
@@ -155,11 +155,11 @@ repository::GameRepository::open(std::filesystem::path root_path) {
         buffer.emplace(entity->getMetadata().getId(), std::move(entity));
     }
 
-    return GameRepository(std::move(buffer), next_id, root_path);
+    return GameRepository(std::move(buffer), next_id);
 }
 
 std::expected<void, repository::error::FilesystemError>
-repository::GameRepository::flush() const {
+repository::GameRepository::write(std::filesystem::path root_path) const {
     using bsoncxx::builder::basic::kvp;
 
     bsoncxx::types::b_int32 next_id{std::bit_cast<int32_t>(this->next_id)};
