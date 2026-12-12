@@ -1,0 +1,9 @@
+add_executable(main)
+target_link_libraries(main
+    PRIVATE
+        libgamerepo
+)
+target_sources(main 
+    PRIVATE
+        main.cpp
+)

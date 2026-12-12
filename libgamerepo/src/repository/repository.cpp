@@ -46,8 +46,7 @@ repository::GameRepository::create(std::filesystem::path root_path) {
         }
     }
 
-    repository::GameRepository rep = GameRepository(
-        std::map<uint32_t, bsoncxx::document::value>(), 0, root_path);
+    repository::GameRepository rep = GameRepository({}, 0, root_path);
 
     // Flush the empty repository, so the file with it is created
     auto flush_res = rep.flush();
@@ -140,34 +139,23 @@ repository::GameRepository::open(std::filesystem::path root_path) {
     }
     bsoncxx::array::view entities = *expected_entities;
 
-    std::map<uint32_t, bsoncxx::document::value> buffer;
+    std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer;
     for (bsoncxx::array::element entity_el : entities) {
-        auto expected_entity_bson =
+        auto expected_entity =
             bsonutils::getBsonValueAsBsonDocument(entity_el.get_value())
-                .transform_error([](auto _) {
-                    return error::InvalidEntityRepositoryFile();
-                });
-        if (!expected_entity_bson) {
-            return std::unexpected(std::move(expected_entity_bson).error());
+            .and_then(entity::Entity::fromBsonAnytype)
+            .transform_error([](auto _) {
+                return error::InvalidEntityRepositoryFile();
+            });
+        if (!expected_entity) {
+            return std::unexpected(std::move(expected_entity).error());
         }
-        bsoncxx::document::view entity_bson = *expected_entity_bson;
+        std::unique_ptr<entity::Entity> entity = std::move(*expected_entity);
 
-        auto expected_metadata =
-            bsonutils::getBsonFieldValue(entity_bson, "metadata")
-                .and_then(bsonutils::getBsonValueAsBsonDocument)
-                .and_then(entity::EntityMetadata::fromBson)
-                .transform_error([](auto _) {
-                    return error::InvalidEntityRepositoryFile();
-                });
-        if (!expected_metadata) {
-            return std::unexpected(std::move(expected_metadata).error());
-        }
-        entity::EntityMetadata metadata = *expected_metadata;
-
-        buffer.emplace(metadata.getId(), bsoncxx::document::value(entity_bson));
+        buffer.emplace(entity->getMetadata().getId(), std::move(entity));
     }
 
-    return GameRepository(buffer, next_id, root_path);
+    return GameRepository(std::move(buffer), next_id, root_path);
 }
 
 std::expected<void, repository::error::FilesystemError>
@@ -177,8 +165,8 @@ repository::GameRepository::flush() const {
     bsoncxx::types::b_int32 next_id{std::bit_cast<int32_t>(this->next_id)};
 
     bsoncxx::builder::basic::array entities_builder;
-    for (std::pair<uint32_t, bsoncxx::document::value> entity : buffer) {
-        entities_builder.append(entity.second);
+    for (const auto &entity : buffer) {
+        entities_builder.append(entity.second->toBson());
     }
     bsoncxx::array::value entities = entities_builder.extract();
 
@@ -209,34 +197,3 @@ repository::GameRepository::removeEntity(uint32_t id) {
     return {};
 }
 
-std::expected<void, repository::error::NoSuchEntity>
-repository::GameRepository::writeEntity(const entity::Entity &entity) {
-    uint32_t id = entity.getMetadata().getId();
-
-    if (!buffer.contains(id)) {
-        return std::unexpected(error::NoSuchEntity(id));
-    }
-
-    buffer.erase(id);
-    buffer.emplace(id, entity.toBson());
-
-    return {};
-}
-
-std::expected<std::map<uint32_t, entity::EntityIndexEntry>,
-              entity::error::EntityDeserializationError>
-repository::GameRepository::getIndex() const {
-    std::map<uint32_t, entity::EntityIndexEntry> ret;
-
-    for (const std::pair<const uint32_t, bsoncxx::document::value> &i :
-         buffer) {
-        auto expected_entry =
-            entity::EntityIndexEntry::fromBson(i.second.view());
-        if (!expected_entry) {
-            return std::unexpected(std::move(expected_entry).error());
-        }
-        ret.emplace(i.first, *expected_entry);
-    }
-
-    return ret;
-}
