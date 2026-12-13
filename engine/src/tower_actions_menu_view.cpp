@@ -83,7 +83,7 @@ Rectangle TowerActionsMenuView::sellButton() const noexcept {
 Rectangle TowerActionsMenuView::frame() const noexcept {
   const int buttons =
       static_cast<int>(canSell_) + static_cast<int>(canUpgrade_);
-  const float width = buttonHeight + 2 * padding;
+  const float width = buttonWidth + 2 * padding;
   const float height = buttons * buttonHeight + (buttons + 1) * padding;
 
   const float x = static_cast<float>(openedFor_->getX()) + 25.0f;
