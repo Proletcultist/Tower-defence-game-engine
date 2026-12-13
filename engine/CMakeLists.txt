@@ -13,6 +13,7 @@ target_sources(tdg-engine
         src/test_level.cpp
         src/game_hud.cpp
         src/enemy_state.cpp
+        src/enemy.cpp
 )
 
 target_include_directories(tdg-engine
