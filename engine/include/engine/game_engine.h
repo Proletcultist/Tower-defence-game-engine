@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "engine/engine_state.h"
 #include "engine/game_hud.h"
 #include "engine/player_input_controller.h"

@@ -32,7 +32,6 @@ bool PlayerInputController::placeTower(EngineTowerSpot &towerSpot,
     return false;
 
   towerSpot.setTowerType(&towerType);
-  // temporary, towerView.refresh() should be here
   return true;
 }
 
@@ -52,7 +51,6 @@ bool PlayerInputController::upgradeTower(EngineTowerSpot &towerSpot,
     return false;
 
   towerSpot.setTowerType(&toType);
-  // temporary, towerView.refresh() should be here
   return true;
 }
 
@@ -69,7 +67,6 @@ void PlayerInputController::sellTower(EngineTowerSpot &towerSpot) {
 
   gameState.setMoney(static_cast<int32_t>(balance));
   towerSpot.removeTower();
-  // temporary, towerView.refresh() should be here
   gameHUD_.updateMoney(gameState.getMoney());
 }
 
