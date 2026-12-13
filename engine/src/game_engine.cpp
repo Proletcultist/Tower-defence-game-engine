@@ -9,8 +9,6 @@ constexpr int windowWidth = 800;
 constexpr int windowHeight = 450;
 constexpr int targetFps = 60;
 
-constexpr float towerSpotRadius = 20.0f;
-
 int GameEngine::run() {
   InitWindow(windowWidth, windowHeight, windowTitle);
   if (!IsWindowReady())
@@ -18,10 +16,26 @@ int GameEngine::run() {
 
   SetTargetFPS(targetFps);
 
-  LoadTestLevel(state_);
+  static Texture texture;
+  texture = LoadTestTowerTexture();
+
+  LoadTestLevel(state_, &texture);
+  GameState &game = state_.getGameState();
+
+  towerViews_.reserve(game.getTowerSpots().size());
+
+  for (const auto &spot : game.getTowerSpots()) {
+    towerViews_.emplace_back(game.getTowerSpot(spot.getId()),
+                             [this](EngineTowerSpot &selected) {
+                               controller_.openActionsMenuForTower(selected);
+                             });
+  }
+
   refreshHud();
 
   while (!WindowShouldClose()) {
+    handleInput();
+
     const float speed =
         static_cast<float>(state_.getGameState().getGameSpeedMultiplier());
     update(GetFrameTime() * speed);
@@ -32,27 +46,75 @@ int GameEngine::run() {
     EndDrawing();
   }
 
+  actionsMenu_.close();
+  upgradeMenu_.close();
+  towerViews_.clear();
+
+  UnloadTexture(texture.image);
+  texture = {};
+
   CloseWindow();
   return 0;
 }
 
+void GameEngine::handleInput() {
+  if (upgradeMenu_.isOpen()) {
+    bool close = false;
+    const auto option = upgradeMenu_.handleInput(close);
+
+    if (option) {
+      auto &spot = *upgradeMenu_.getOpenedFor();
+      const auto &[price, type] = *option;
+
+      if (const auto *current = spot.getTowerType())
+        controller_.upgradeTower(spot, *current, *type);
+      else
+        controller_.placeTower(spot, *type, price);
+    }
+
+    if (close || option)
+      upgradeMenu_.close();
+
+    return;
+  }
+
+  if (actionsMenu_.isOpen()) {
+    const auto action = actionsMenu_.handleInput();
+
+    if (action == TowerAction::None)
+      return;
+
+    auto &spot = *actionsMenu_.getOpenedFor();
+    actionsMenu_.close();
+
+    if (action == TowerAction::Upgrade)
+      controller_.openUpgradeMenuForTower(spot);
+    else if (action == TowerAction::Sell)
+      controller_.sellTower(spot);
+
+    return;
+  }
+
+  for (const auto &view : towerViews_) {
+    if (view.handleInput())
+      break;
+  }
+}
+
 void GameEngine::update(float deltaTime) {
-  (void)deltaTime; // a dummy to remove the warning for now
+  (void)deltaTime;
+
+  for (auto &view : towerViews_)
+    view.refresh();
 }
 
 void GameEngine::draw() const {
-  // temporary, TowerView should be here
-  const GameState &gameState = state_.getGameState();
-
-  for (const EngineTowerSpot &spot : gameState.getTowerSpots()) {
-    const Vector2 position{static_cast<float>(spot.getX()),
-                           static_cast<float>(spot.getY())};
-
-    DrawCircleV(position, towerSpotRadius, LIGHTGRAY);
-    DrawCircleLinesV(position, towerSpotRadius, DARKGRAY);
-  }
+  for (const auto &view : towerViews_)
+    view.draw();
 
   hud_.draw();
+  actionsMenu_.draw();
+  upgradeMenu_.draw();
 }
 
 void GameEngine::refreshHud() {
