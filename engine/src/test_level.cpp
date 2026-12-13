@@ -15,8 +15,9 @@ Texture LoadTestTowerTexture() {
   return texture;
 }
 
-void LoadTestLevel(EngineState &state) {
-  static const TowerType sniper{nullptr, nullptr, 250.0, 3, 90, {}};
+void LoadTestLevel(EngineState &state, const Texture *texture) {
+  static TowerType sniper{nullptr, nullptr, 250.0, 3, 90, {}};
+  sniper.texture = texture;
 
   static const TowerType archer{nullptr, nullptr, 120.0,
                                 1,       25,      {{120, &sniper}}};
@@ -26,7 +27,7 @@ void LoadTestLevel(EngineState &state) {
   const std::vector<TowerOption> buildable{{50, &archer}, {80, &cannon}};
 
   GameState &gameState = state.getGameState();
-  gameState = GameState(100, 20);
+  gameState = GameState(170, 20);
 
   gameState.addTowerSpot({1, 150.0, 150.0, buildable});
   gameState.addTowerSpot({2, 300.0, 300.0, buildable});
