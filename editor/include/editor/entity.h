@@ -7,9 +7,9 @@
 
 namespace entity {
 struct Entity {
-  EntityId id;
-  EntityType type;
-  std::string name;
-  EntityProperties properties;
+    EntityId id;
+    EntityType type;
+    std::string name;
+    EntityProperties properties;
 };
 } // namespace entity

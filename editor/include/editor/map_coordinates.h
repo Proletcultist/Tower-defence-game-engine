@@ -6,8 +6,8 @@
 
 namespace map_view {
 struct MapCell {
-  int x;
-  int y;
+    int x;
+    int y;
 };
 
 std::optional<Vector2> ScreenToMapPosition(Vector2 screenPosition,
