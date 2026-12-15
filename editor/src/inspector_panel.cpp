@@ -53,48 +53,41 @@ void DrawProperties(entity::EntityProperties &properties,
     std::visit(
         [&viewModel, entityId, &pendingWaypointPathId](auto &value) {
             using T = std::decay_t<decltype(value)>;
-
-            if constexpr (std::is_same_v<T, std::monostate> ||
-                          std::is_same_v<T, entity::LevelProperties>) {
-                ImGui::TextUnformatted("No editable properties.");
-            } else if constexpr (std::is_same_v<
-                                     T, entity::GameMapBackgroundProperties>) {
-                map_properties::DrawGameMapBackgroundProperties(value,
-                                                                viewModel);
-            } else if constexpr (std::is_same_v<T, entity::GameMapProperties>) {
-                map_properties::DrawGameMapProperties(value, viewModel);
-            } else if constexpr (std::is_same_v<T, entity::TextureProperties>) {
-                map_properties::DrawTextureProperties(value);
-            } else if constexpr (std::is_same_v<T,
-                                                entity::EnemyPathProperties>) {
-                map_properties::DrawEnemyPathProperties(value, entityId,
-                                                        pendingWaypointPathId);
-            } else if constexpr (std::is_same_v<T,
-                                                entity::EnemyTypeProperties>) {
-                combat_properties::DrawEnemyTypeProperties(value, viewModel);
-            } else if constexpr (std::is_same_v<T,
-                                                entity::EnemyWaveProperties>) {
-                combat_properties::DrawEnemyWaveProperties(value, viewModel);
-            } else if constexpr (std::is_same_v<
-                                     T, entity::EnemyWaveOnPathProperties>) {
-                combat_properties::DrawEnemyWaveOnPathProperties(value,
-                                                                 viewModel);
-            } else if constexpr (std::is_same_v<T,
-                                                entity::TowerTypeProperties>) {
-                combat_properties::DrawTowerTypeProperties(value, viewModel);
-            } else if constexpr (std::is_same_v<T,
-                                                entity::TowerSpotProperties>) {
-                combat_properties::DrawTowerSpotProperties(value, viewModel);
-            } else if constexpr (std::is_same_v<T,
-                                                entity::DamageTypeProperties>) {
-                combat_properties::DrawDamageTypeProperties(value, viewModel);
-            } else if constexpr (std::is_same_v<T, entity::AbilityProperties>) {
-                combat_properties::DrawAbilityProperties(value, viewModel);
-            } else if constexpr (std::is_same_v<T, entity::EffectProperties>) {
-                combat_properties::DrawEffectProperties(value);
-            }
-        },
-        properties);
+        if constexpr (std::is_same_v<T, std::monostate>) {
+          ImGui::TextUnformatted("No editable properties.");
+        } else if constexpr (std::is_same_v<
+                                 T, entity::GameMapBackgroundProperties>) {
+          map_properties::DrawGameMapBackgroundProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<
+                                 T, entity::LevelProperties>) {
+          map_properties::DrawLevelProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::GameMapProperties>) {
+          map_properties::DrawGameMapProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::TextureProperties>) {
+          map_properties::DrawTextureProperties(value);
+        } else if constexpr (std::is_same_v<T, entity::EnemyPathProperties>) {
+          map_properties::DrawEnemyPathProperties(value, entityId,
+                                                  pendingWaypointPathId);
+        } else if constexpr (std::is_same_v<T, entity::EnemyTypeProperties>) {
+          combat_properties::DrawEnemyTypeProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::EnemyWaveProperties>) {
+          combat_properties::DrawEnemyWaveProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<
+                                 T, entity::EnemyWaveOnPathProperties>) {
+          combat_properties::DrawEnemyWaveOnPathProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::TowerTypeProperties>) {
+          combat_properties::DrawTowerTypeProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::TowerSpotProperties>) {
+          combat_properties::DrawTowerSpotProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::DamageTypeProperties>) {
+          combat_properties::DrawDamageTypeProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::AbilityProperties>) {
+          combat_properties::DrawAbilityProperties(value, viewModel);
+        } else if constexpr (std::is_same_v<T, entity::EffectProperties>) {
+          combat_properties::DrawEffectProperties(value);
+        }
+      },
+      properties);
 }
 } // namespace
 

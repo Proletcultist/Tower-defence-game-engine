@@ -78,6 +78,21 @@ void DrawTextureProperties(entity::TextureProperties &properties) {
   // widgets::DrawTextInput("Image path", properties.imagePath);
 }
 
+void DrawLevelProperties(entity::LevelProperties &properties,
+                         const hierarchy::HierarchyViewModel &viewModel) {
+  widgets::DrawUnsigned("InitialPlayerHPs", properties.initialPlayerHPs);
+
+  widgets::DrawEntityReference("GameMap", properties.gameMap,
+                               entity::EntityType::GameMap,
+                               viewModel);
+
+  widgets::DrawEntityReferenceList("Abilities", properties.abilities,
+                                   entity::EntityType::Ability, viewModel);
+
+  widgets::DrawEntityReferenceList("Waves", properties.waves,
+                                   entity::EntityType::EnemyWave, viewModel);
+}
+
 void DrawEnemyPathProperties(
     entity::EnemyPathProperties &properties, entity::EntityId pathId,
     std::optional<entity::EntityId> &pendingWaypointPathId) {

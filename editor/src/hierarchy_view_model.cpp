@@ -42,7 +42,32 @@ entity::EntityProperties MakeDefaultProperties(entity::EntityType type) {
 } // namespace entity
 
 namespace hierarchy {
-HierarchyViewModel::HierarchyViewModel() { Add(entity::EntityType::Level); }
+
+HierarchyViewModel::HierarchyViewModel(std::vector<HierarchyItem> entities, EntityId nextEntityId) {
+  this->nextEntityId_ = nextEntityId;
+
+  for (const HierarchyItem &item : entities) {
+    if (item.type == entity::EntityType::None) {
+      throw std::invalid_argument("Cannot create an entity with type None");
+    }
+
+    if (item.type == entity::EntityType::Level) {
+      const auto levels = projectEntities_.find(entity::EntityType::Level);
+
+      if (levels != projectEntities_.end() && !levels->second.empty()) {
+        throw std::invalid_argument("A project can only have one Level for now");
+      }
+    }
+
+    projectEntities_[item.type].push_back(item);
+
+    if (item.type == entity::EntityType::Level) {
+      const LevelNodeId rootNodeId = nextLevelNodeId_++;
+      levelRoots_.push_back({rootNodeId, item.id, {}});
+      openedLevelNodeId_ = rootNodeId;
+    }
+  }
+}
 
 EntityId HierarchyViewModel::Add(entity::EntityType type) {
     if (type == entity::EntityType::None) {
@@ -51,15 +76,13 @@ EntityId HierarchyViewModel::Add(entity::EntityType type) {
 
     if (type == entity::EntityType::Level) {
         const auto levels = projectEntities_.find(entity::EntityType::Level);
-
         if (levels != projectEntities_.end() && !levels->second.empty()) {
             throw std::invalid_argument(
                 "A project can only have one Level for now");
         }
     }
 
-    const std::string name =
-        GetDefaultName(type) + "_" + std::to_string(++nextIndex_[type]);
+    const std::string name = GetDefaultName(type);
 
     const EntityId entityId = nextEntityId_++;
 

@@ -28,8 +28,8 @@ struct HierarchySelection {
 };
 
 class HierarchyViewModel {
-  public:
-    HierarchyViewModel();
+public:
+  HierarchyViewModel(std::vector<HierarchyItem> entities, EntityId nextEntityId);
 
     EntityId Add(entity::EntityType type);
 

@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <iterator>
 
-static entity::Entity repoEntityToEditorEntity(std::unique_ptr<libgamerepo::entity::Entity> raw_ent) {
+static entity::Entity repoEntityToEditorEntity(const std::unique_ptr<libgamerepo::entity::Entity> &raw_ent) {
     switch (raw_ent->getMetadata().getType()) {
         case libgamerepo::entity::EntityType::PoisoningEffect: {
             libgamerepo::entity::subtype::PoisoningEffect *ent = static_cast<libgamerepo::entity::subtype::PoisoningEffect*>(raw_ent.get());
@@ -360,11 +360,18 @@ static entity::Entity repoEntityToEditorEntity(std::unique_ptr<libgamerepo::enti
     }
 }
 
-/*
 hierarchy::HierarchyViewModel
 repository_mapping::repoToHierarchy(libgamerepo::repository::GameRepository repo) {
+    std::vector<entity::Entity> entities;
+
+    for (const auto & [_, ent] : repo.getEntities()) {
+        entities.push_back(repoEntityToEditorEntity(ent));
+    }
+
+    return std::move(hierarchy::HierarchyViewModel(std::move(entities), repo.getNextId()));
 }
 
+/*
 libgamerepo::repository::GameRepository 
 repository_mapping::hierarchyToRepo(hierarchy::HierarchyViewModel hier) {
     return hierarchy::HierarchyViewModel();

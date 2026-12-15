@@ -8,6 +8,7 @@
 #include "editor/inspector_panel.h"
 #include "editor/map_view.h"
 #include "editor/menu_bar.h"
+#include "editor/repository_mapping.h"
 #include "libgamerepo/repository/repository.h"
 
 #include <optional>
@@ -79,9 +80,13 @@ int main() {
             std::string filePath = ImGuiFileDialog::Instance()->getCurrentPath();
             std::filesystem::path root_path(filePath);
 
-            // TODO: Create a project (check for error)
-            if (!libgamerepo::repository::GameRepository::create(root_path)) {
+            auto expected_repo = libgamerepo::repository::GameRepository::create(root_path);
+
+            if (!expected_repo) {
+                // TODO: User frienly error output
                 std::cout << "FAIL" << std::endl;
+            } else {
+                hierarchyViewModel = repository_mapping::repoToHierarchy(std::move(*expected_repo));
             }
         }
 
