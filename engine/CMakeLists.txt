@@ -10,6 +10,7 @@ target_sources(tdg-engine
         src/game_state.cpp
         src/engine_state.cpp
         src/engine_tower_spot.cpp
+        src/tower_view.cpp
         src/test_level.cpp
         src/game_hud.cpp
 )
