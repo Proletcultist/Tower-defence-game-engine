@@ -1,0 +1,70 @@
+
+add_library(libgamerepo STATIC)
+target_link_libraries(libgamerepo
+    PUBLIC bsoncxx_static
+)
+target_sources(libgamerepo
+    PRIVATE
+        src/entity/entity.cpp
+        src/entity/metadata.cpp
+        src/entity/relationship.cpp
+        src/entity/relationship_kind.cpp
+        src/entity/type.cpp
+        src/entity/index_entry.cpp
+        src/entity/subtype/poisoning_effect.cpp
+        src/entity/subtype/game_level.cpp
+        src/entity/subtype/game_map_background.cpp
+        src/entity/subtype/game_map.cpp
+        src/entity/subtype/texture.cpp
+        src/entity/subtype/enemy_type.cpp
+        src/entity/subtype/enemy_wave.cpp
+        src/entity/subtype/enemy_wave_on_path.cpp
+        src/entity/subtype/enemy_path.cpp
+        src/entity/subtype/tower_type.cpp
+        src/entity/subtype/tower_spot.cpp
+        src/entity/subtype/damage_type.cpp
+        src/entity/subtype/damage_kind.cpp
+        src/entity/subtype/ability.cpp
+        src/entity/subtype/healing_ability.cpp
+        src/entity/subtype/damage_ability.cpp
+        src/entity/subtype/effect.cpp
+        src/entity/subtype/damage_effect.cpp
+        src/entity/subtype/slowness_effect.cpp
+        src/repository/repository.cpp
+    PUBLIC
+        FILE_SET HEADERS
+        BASE_DIRS include
+        FILES include/libgamerepo/entity/deserialization_error.h
+              include/libgamerepo/entity/deserialization_error_fwd.h
+              include/libgamerepo/entity/entity.h
+              include/libgamerepo/entity/index_entry.h
+              include/libgamerepo/entity/metadata.h
+              include/libgamerepo/entity/relationship.h
+              include/libgamerepo/entity/relationship_kind.h
+              include/libgamerepo/entity/subtypes.h
+              include/libgamerepo/entity/type.h
+              include/libgamerepo/entity/subtype/ability.h
+              include/libgamerepo/entity/subtype/ability_type.h
+              include/libgamerepo/entity/subtype/damage_ability.h
+              include/libgamerepo/entity/subtype/damage_effect.h
+              include/libgamerepo/entity/subtype/damage_kind.h
+              include/libgamerepo/entity/subtype/damage_type.h
+              include/libgamerepo/entity/subtype/effect.h
+              include/libgamerepo/entity/subtype/effect_type.h
+              include/libgamerepo/entity/subtype/enemy_path.h
+              include/libgamerepo/entity/subtype/enemy_type.h
+              include/libgamerepo/entity/subtype/enemy_wave.h
+              include/libgamerepo/entity/subtype/enemy_wave_on_path.h
+              include/libgamerepo/entity/subtype/game_level.h
+              include/libgamerepo/entity/subtype/game_map.h
+              include/libgamerepo/entity/subtype/game_map_background.h
+              include/libgamerepo/entity/subtype/healing_ability.h
+              include/libgamerepo/entity/subtype/poisoning_effect.h
+              include/libgamerepo/entity/subtype/slowness_effect.h
+              include/libgamerepo/entity/subtype/texture.h
+              include/libgamerepo/entity/subtype/tower_spot.h
+              include/libgamerepo/entity/subtype/tower_type.h
+              include/libgamerepo/repository/repository.h
+              include/libgamerepo/repository/repository_error.h
+              include/libgamerepo/bson_utils.h
+)
