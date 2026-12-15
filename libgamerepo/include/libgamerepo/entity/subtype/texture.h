@@ -19,11 +19,11 @@ namespace entity {
 namespace subtype {
 
 class ImageData {
-  private:
+  public:
     // In format '.png'
     std::string extension;
     std::vector<uint8_t> bytes;
-  public:
+
     ImageData(std::string extension, std::vector<uint8_t> bytes) 
         : extension(std::move(extension)), bytes(std::move(bytes)) {}
 

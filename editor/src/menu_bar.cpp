@@ -14,50 +14,48 @@ void ApplyTheme(Theme theme) {
     }
 }
 
-bool DrawMenuBar(Theme &currentTheme, float &fontScale) {
-    bool exitRequested = false;
+MenuBarState DrawMenuBar(Theme &currentTheme, float &fontScale) {
+  MenuBarState ret;
 
-    if (!ImGui::BeginMainMenuBar()) {
-        return false;
-    }
+  if (!ImGui::BeginMainMenuBar()) {
+    return ret;
+  }
 
-    const float verticalOffset = 2.5f * fontScale;
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() - verticalOffset);
+  const float verticalOffset = 2.5f * fontScale;
+  ImGui::SetCursorPosY(ImGui::GetCursorPosY() - verticalOffset);
 
-    if (ImGui::BeginMenu("File")) {
-        ImGui::MenuItem("New");
-        ImGui::MenuItem("Open", "Ctrl+O");
-        ImGui::MenuItem("Save", "Ctrl+S");
+  if (ImGui::BeginMenu("File")) {
+      ret.newRequested = ImGui::MenuItem("New");
+      ret.openRequested = ImGui::MenuItem("Open", "Ctrl+O");
+      ret.saveRequested = ImGui::MenuItem("Save", "Ctrl+S");
 
-        ImGui::Separator();
+      ImGui::Separator();
 
-        if (ImGui::MenuItem("Exit")) {
-            exitRequested = true;
-        }
+      ret.exitRequested = ImGui::MenuItem("Exit");
 
-        ImGui::EndMenu();
-    }
+      ImGui::EndMenu();
+  }
 
-    if (ImGui::BeginMenu("Edit")) {
-        ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
-        ImGui::MenuItem("Redo", "Ctrl+Y", false, false);
-        ImGui::EndMenu();
-    }
+  if (ImGui::BeginMenu("Edit")) {
+      ImGui::MenuItem("Undo", "Ctrl+Z", false, false);
+      ImGui::MenuItem("Redo", "Ctrl+Y", false, false);
+      ImGui::EndMenu();
+  }
 
-    if (ImGui::BeginMenu("View")) {
-        ImGui::MenuItem("Project");
-        ImGui::MenuItem("Inspector");
-        ImGui::MenuItem("Grid");
-        ImGui::EndMenu();
-    }
+  if (ImGui::BeginMenu("View")) {
+      ImGui::MenuItem("Project");
+      ImGui::MenuItem("Inspector");
+      ImGui::MenuItem("Grid");
+      ImGui::EndMenu();
+  }
 
-    if (ImGui::BeginMenu("Help")) {
-        ImGui::MenuItem("About");
-        ImGui::EndMenu();
-    }
+  if (ImGui::BeginMenu("Help")) {
+      ImGui::MenuItem("About");
+      ImGui::EndMenu();
+  }
 
-    const float buttonHeight = ImGui::GetFrameHeight();
-    const float iconScale = buttonHeight / 20.0f;
+  const float buttonHeight = ImGui::GetFrameHeight();
+  const float iconScale = buttonHeight / 20.0f;
 
     const float scaleButtonWidth = buttonHeight;
     const float themeButtonWidth = buttonHeight * 1.5f;
@@ -140,6 +138,6 @@ bool DrawMenuBar(Theme &currentTheme, float &fontScale) {
 
     ImGui::EndMainMenuBar();
 
-    return exitRequested;
+  return ret;
 }
 } // namespace menu

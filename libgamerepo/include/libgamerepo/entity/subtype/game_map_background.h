@@ -22,9 +22,10 @@ class GameMapBackground : public Entity {
     friend class Entity;
 
   private:
+    double cellSize;
     const uint32_t height;
     const uint32_t width;
-    const std::vector<std::vector<IncludeEntityRelationship<Texture>>> tiles;
+    const std::vector<std::vector<std::optional<IncludeEntityRelationship<Texture>>>> tiles;
 
     static std::expected<std::unique_ptr<GameMapBackground>, error::EntityDeserializationError>
     fromMetaAndPropertiesBson(EntityMetadata meta,
@@ -35,7 +36,9 @@ class GameMapBackground : public Entity {
 
         for (const auto &row : tiles) {
             for (const auto &rel : row) {
-                ret.emplace(rel.toAny());
+                if (rel) {
+                    ret.emplace(rel->toAny());
+                }
             }
         }
 
@@ -44,18 +47,19 @@ class GameMapBackground : public Entity {
 
   public:
     GameMapBackground(uint32_t id, std::string name,
-                    uint32_t height, uint32_t width,
-                    std::vector<std::vector<IncludeEntityRelationship<Texture>>> tiles)
+                    double cellSize, uint32_t height, uint32_t width,
+                    std::vector<std::vector<std::optional<IncludeEntityRelationship<Texture>>>> tiles)
         : Entity(entity::EntityMetadata(id, EntityType::GameMapBackground,
                                         std::move(name))),
-          height(height), width(width),
+          cellSize(cellSize), height(height), width(width),
           tiles(std::move(tiles)) {}
     GameMapBackground(uint32_t id) : GameMapBackground(
-            id, "GameMapBackground", 0, 0, {}) {}
+            id, "GameMapBackground", 0.0, 0, 0, {}) {}
 
+    double getCellSize() const { return cellSize; }
     uint32_t getHeight() const { return height; }
     uint32_t getWidth() const { return width; }
-    const std::vector<std::vector<IncludeEntityRelationship<Texture>>> &getTiles() const { return tiles; }
+    const std::vector<std::vector<std::optional<IncludeEntityRelationship<Texture>>>> &getTiles() const { return tiles; }
 };
 } // namespace subtype
 } // namespace entity

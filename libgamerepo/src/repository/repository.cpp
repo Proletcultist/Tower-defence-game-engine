@@ -15,6 +15,7 @@
 #include "bsoncxx/types.hpp"
 #include "libgamerepo/bson_utils.h"
 #include "libgamerepo/entity/entity.h"
+#include "libgamerepo/entity/subtype/game_level.h"
 #include "libgamerepo/repository/repository.h"
 #include "libgamerepo/repository/repository_error.h"
 #include <bsoncxx/validate.hpp>
@@ -47,6 +48,9 @@ repository::GameRepository::create(std::filesystem::path root_path) {
     }
 
     repository::GameRepository rep = GameRepository({}, 0);
+
+    // Add a single level as 0th entity
+    rep.createEntity<entity::subtype::GameLevel>();
 
     // Flush the empty repository, so the file with it is created
     auto flush_res = rep.write(root_path);

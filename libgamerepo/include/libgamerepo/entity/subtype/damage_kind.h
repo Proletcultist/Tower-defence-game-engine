@@ -22,9 +22,9 @@ class DamageKind {
     fromBson(bsoncxx::types::b_int32 bson);
     bsoncxx::types::b_int32 toBson() const;
 
+    operator Value() const { return value; }
   private:
 
-    operator Value() const { return value; }
     static std::optional<DamageKind> fromUnderlying(int32_t und) {
         switch (und) {
         case static_cast<int32_t>(Value::projectile):

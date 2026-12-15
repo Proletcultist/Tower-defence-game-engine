@@ -6,17 +6,22 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <cstdint>
 
 namespace entity {
 using EntityId = std::size_t;
 
-struct LevelProperties {};
+struct LevelProperties {
+    uint32_t initialPlayerHPs = 0;
+    std::optional<EntityId> gameMap;
+    std::vector<EntityId> abilities;
+    std::vector<EntityId> waves;
+};
 
 struct GameMapBackgroundProperties {
     double cellSize = 0.0;
     unsigned int height = 0;
     unsigned int width = 0;
-
     std::vector<std::vector<std::optional<EntityId>>> tiles;
 };
 
@@ -26,28 +31,32 @@ struct GameMapProperties {
     std::vector<EntityId> paths;
 };
 
+struct ImageData {
+  std::string extension;
+  std::vector<uint8_t> bytes;
+};
+
 struct TextureProperties {
-    std::string imagePath;
+  std::optional<ImageData> image;
 };
 
 struct EnemyTypeProperties {
-    std::optional<EntityId> texture;
-    double speed = 0.0;
-    unsigned int hitPoints = 0;
-    unsigned int reward = 0;
-    std::map<EntityId, double> effectMultipliers;
+  std::optional<EntityId> texture;
+  double speed = 0.0;
+  uint32_t hitPoints = 0;
+  uint32_t reward = 0;
+  std::map<EntityId, double> effectMultipliers;
 };
 
 struct EnemyWaveProperties {
-    std::vector<EntityId> paths;
-    unsigned int duration = 0;
-    std::optional<EntityId> nextWave;
+  std::vector<EntityId> paths;
+  uint32_t duration = 0;
 };
 
 struct EnemyWaveOnPathProperties {
-    std::optional<EntityId> path;
-    std::vector<EntityId> enemyTypes;
-    unsigned int spawnRate = 0;
+  std::optional<EntityId> path;
+  std::vector<EntityId> enemyTypes;
+  uint32_t spawnRate = 0;
 };
 
 struct EnemyPathProperties {
@@ -55,19 +64,19 @@ struct EnemyPathProperties {
 };
 
 struct TowerTypeProperties {
-    std::optional<EntityId> texture;
-    std::optional<EntityId> damageType;
-    double attackRange = 0.0;
-    int cooldown = 0;
-    unsigned int sellPrice = 0;
-    std::vector<std::pair<unsigned int, EntityId>> promotions;
+  std::optional<EntityId> texture;
+  std::optional<EntityId> damageType;
+  double attackRange = 0.0;
+  uint32_t cooldown = 0;
+  uint32_t sellPrice = 0;
+  std::vector<std::pair<uint32_t, EntityId>> promotions;
 };
 
 struct TowerSpotProperties {
-    double x = 0.0;
-    double y = 0.0;
-    std::optional<EntityId> texture;
-    std::vector<std::pair<unsigned int, EntityId>> buildableTowers;
+  double x = 0.0;
+  double y = 0.0;
+  std::optional<EntityId> texture;
+  std::vector<std::pair<uint32_t, EntityId>> buildableTowers;
 };
 
 enum class DamageKind { Projectile, InstantReach, HomingProjectile };
@@ -79,7 +88,7 @@ struct DamageTypeProperties {
 };
 
 struct HealingAbilityProperties {
-    unsigned int hitPoints = 0;
+  uint32_t hitPoints = 0;
 };
 
 struct DamageAbilityProperties {
@@ -92,18 +101,27 @@ struct AbilityProperties {
 };
 
 struct PoisoningEffectProperties {
-    unsigned int damage = 0;
-    unsigned int poisoningDuration = 0;
-    double poisoningRate = 0.0;
+  double range = 0.0;
+  uint32_t duration = 0;
+  uint32_t rate = 0;
+  uint32_t damage = 0;
+  uint32_t poisoningDuration = 0;
+  uint32_t poisoningRate = 0.0;
 };
 
 struct DamageEffectProperties {
-    unsigned int damage = 0;
+  double range = 0.0;
+  uint32_t duration = 0;
+  uint32_t rate = 0;
+  uint32_t damage = 0;
 };
 
 struct SlownessEffectProperties {
-    double multiplier = 1.0;
-    unsigned int duration = 0;
+  double range = 0.0;
+  uint32_t duration = 0;
+  uint32_t rate = 0;
+  double multiplier = 1.0;
+  uint32_t slownessDuration = 0;
 };
 
 using EffectProperties =
