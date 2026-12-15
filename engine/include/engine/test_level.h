@@ -5,5 +5,5 @@
 
 namespace engine {
 Texture LoadTestTowerTexture();
-void LoadTestLevel(EngineState &state);
+void LoadTestLevel(EngineState &state, const Texture *texture = nullptr);
 } // namespace engine

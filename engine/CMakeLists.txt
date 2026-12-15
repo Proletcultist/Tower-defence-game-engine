@@ -13,6 +13,10 @@ target_sources(tdg-engine
         src/tower_view.cpp
         src/test_level.cpp
         src/game_hud.cpp
+        src/game_engine.cpp
+        src/tower_actions_menu_view.cpp
+        src/tower_upgrade_menu.cpp
+        src/player_input_controller.cpp
 )
 
 target_include_directories(tdg-engine
