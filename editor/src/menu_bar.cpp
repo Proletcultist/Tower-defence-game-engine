@@ -14,26 +14,34 @@ void ApplyTheme(Theme theme) {
     }
 }
 
-MenuBarState DrawMenuBar(Theme &currentTheme, float &fontScale) {
-  MenuBarState ret;
+MenuBarAction DrawMenuBar(Theme &currentTheme, float &fontScale) {
+  MenuBarAction ret = MenuBarAction::NONE;
 
   if (!ImGui::BeginMainMenuBar()) {
-    return ret;
+      return ret;
   }
 
   const float verticalOffset = 2.5f * fontScale;
   ImGui::SetCursorPosY(ImGui::GetCursorPosY() - verticalOffset);
 
   if (ImGui::BeginMenu("File")) {
-      ret.newRequested = ImGui::MenuItem("New");
-      ret.openRequested = ImGui::MenuItem("Open", "Ctrl+O");
-      ret.saveRequested = ImGui::MenuItem("Save", "Ctrl+S");
+    if (ImGui::MenuItem("New")) {
+        ret = MenuBarAction::NEW;
+    }
+    if (ImGui::MenuItem("Open", "Ctrl+O")) {
+        ret = MenuBarAction::OPEN;
+    }
+    if (ImGui::MenuItem("Save", "Ctrl+S")) {
+        ret = MenuBarAction::SAVE;
+    }
 
-      ImGui::Separator();
+    ImGui::Separator();
 
-      ret.exitRequested = ImGui::MenuItem("Exit");
+    if (ImGui::MenuItem("Exit")) {
+        ret = MenuBarAction::EXIT;
+    }
 
-      ImGui::EndMenu();
+    ImGui::EndMenu();
   }
 
   if (ImGui::BeginMenu("Edit")) {

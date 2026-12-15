@@ -30,8 +30,6 @@ int main() {
   SetTargetFPS(144);
   rlImGuiSetup(true);
 
-  menu::MenuBarState menuBarState;
-
   menu::Theme currentTheme = menu::Theme::Dark;
   menu::ApplyTheme(currentTheme);
 
@@ -42,13 +40,13 @@ int main() {
   std::optional<hierarchy::HierarchyViewModel> hierarchyViewModel = std::nullopt;
   std::optional<entity::EntityId> pendingWaypointPathId;
 
-  while (!WindowShouldClose() && !menuBarState.exitRequested) {
+  ImGuiFileDialog menuFileDialog;
+
+  while (!WindowShouldClose()) {
     BeginDrawing();
     ClearBackground(DARKGRAY);
 
     rlImGuiBegin();
-
-    menuBarState = menu::DrawMenuBar(currentTheme, fontScale);
 
     ImGui::SetNextWindowPos(ImVec2(0.0f, 20.0f));
     ImGui::SetNextWindowSize(
@@ -70,14 +68,42 @@ int main() {
 
     const float panelHeight = availableSize.y;
 
-    if (menuBarState.newRequested) {
-        IGFD::FileDialogConfig config;
-        config.path = ".";
-        ImGuiFileDialog::Instance()->openDialog("ChooseProjectDir", "Choose Project Directory", NULL, config);
+    bool exitRequested = false;
+    switch (menu::DrawMenuBar(currentTheme, fontScale)) {
+        case menu::MenuBarAction::NONE: {
+            break;
+        }
+        case menu::MenuBarAction::EXIT: {
+            exitRequested = true;
+            break;
+        }
+        case menu::MenuBarAction::NEW: {
+            if (!menuFileDialog.isOpened()) {
+                IGFD::FileDialogConfig config;
+                config.path = ".";
+                menuFileDialog.openDialog("ChooseNewProjectDir", "Choose Project Directory", NULL, config);
+            }
+            break;
+        }
+        case menu::MenuBarAction::OPEN: {
+            if (!menuFileDialog.isOpened()) {
+                IGFD::FileDialogConfig config;
+                config.path = ".";
+                menuFileDialog.openDialog("ChooseOpenProjectDir", "Choose Project Directory", NULL, config);
+            }
+            break;
+        }
+        case menu::MenuBarAction::SAVE: {
+            break;
+        }
     }
-    if (ImGuiFileDialog::Instance()->display("ChooseProjectDir")) {
-        if (ImGuiFileDialog::Instance()->isOk()) {
-            std::string filePath = ImGuiFileDialog::Instance()->getCurrentPath();
+    if (exitRequested) {
+        break;
+    }
+
+    if (menuFileDialog.display("ChooseNewProjectDir")) {
+        if (menuFileDialog.isOk()) {
+            std::string filePath = menuFileDialog.getCurrentPath();
             std::filesystem::path root_path(filePath);
 
             auto expected_repo = libgamerepo::repository::GameRepository::create(root_path);
@@ -91,7 +117,24 @@ int main() {
         }
 
         // close
-        ImGuiFileDialog::Instance()->close();
+        menuFileDialog.close();
+    } else if (menuFileDialog.display("ChooseOpenProjectDir")) {
+        if (menuFileDialog.isOk()) {
+            std::string filePath = menuFileDialog.getCurrentPath();
+            std::filesystem::path root_path(filePath);
+
+            auto expected_repo = libgamerepo::repository::GameRepository::read(root_path);
+
+            if (!expected_repo) {
+                // TODO: User frienly error output
+                std::cout << "FAIL" << std::endl;
+            } else {
+                hierarchyViewModel = repository_mapping::repoToHierarchy(std::move(*expected_repo));
+            }
+        }
+
+        // close
+        menuFileDialog.close();
     }
 
     if (hierarchyViewModel) {
