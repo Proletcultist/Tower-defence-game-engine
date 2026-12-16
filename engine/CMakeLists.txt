@@ -21,6 +21,7 @@ target_sources(tdg-engine
         src/tower_upgrade_menu.cpp
         src/player_input_controller.cpp
         src/wave_manager.cpp
+        src/movement_system.cpp
 )
 
 target_include_directories(tdg-engine
