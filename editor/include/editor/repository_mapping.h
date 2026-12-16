@@ -4,7 +4,9 @@
 #include "libgamerepo/repository/repository.h"
 
 namespace repository_mapping {
-    hierarchy::HierarchyViewModel repoToHierarchy(const libgamerepo::repository::GameRepository &repo);
+hierarchy::HierarchyViewModel
+repoToHierarchy(const libgamerepo::repository::GameRepository &repo);
 
-    libgamerepo::repository::GameRepository hierarchyToRepo(const hierarchy::HierarchyViewModel &hier);
-}
+libgamerepo::repository::GameRepository
+hierarchyToRepo(const hierarchy::HierarchyViewModel &hier);
+} // namespace repository_mapping

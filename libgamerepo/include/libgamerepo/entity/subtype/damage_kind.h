@@ -1,9 +1,9 @@
 #pragma once
 
+#include "bsoncxx/types.hpp"
+#include "libgamerepo/entity/deserialization_error_fwd.h"
 #include <cstdint>
 #include <optional>
-#include "libgamerepo/entity/deserialization_error_fwd.h"
-#include "bsoncxx/types.hpp"
 
 namespace libgamerepo {
 namespace entity {
@@ -23,8 +23,8 @@ class DamageKind {
     bsoncxx::types::b_int32 toBson() const;
 
     operator Value() const { return value; }
-  private:
 
+  private:
     static std::optional<DamageKind> fromUnderlying(int32_t und) {
         switch (und) {
         case static_cast<int32_t>(Value::projectile):
@@ -41,6 +41,6 @@ class DamageKind {
 
     Value value;
 };
-}
-}
-}
+} // namespace subtype
+} // namespace entity
+} // namespace libgamerepo

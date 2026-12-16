@@ -4,9 +4,9 @@
 
 #include "imgui.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
-#include <cstdint>
 #include <vector>
 
 namespace inspector::map_properties {
@@ -74,23 +74,22 @@ void DrawGameMapProperties(entity::GameMapProperties &properties,
 }
 
 void DrawTextureProperties(entity::TextureProperties &properties) {
-  // TODO: draw a button for choosing a file 
-  // widgets::DrawTextInput("Image path", properties.imagePath);
+    // TODO: draw a button for choosing a file
+    // widgets::DrawTextInput("Image path", properties.imagePath);
 }
 
 void DrawLevelProperties(entity::LevelProperties &properties,
                          const hierarchy::HierarchyViewModel &viewModel) {
-  widgets::DrawUnsigned("InitialPlayerHPs", properties.initialPlayerHPs);
+    widgets::DrawUnsigned("InitialPlayerHPs", properties.initialPlayerHPs);
 
-  widgets::DrawEntityReference("GameMap", properties.gameMap,
-                               entity::EntityType::GameMap,
-                               viewModel);
+    widgets::DrawEntityReference("GameMap", properties.gameMap,
+                                 entity::EntityType::GameMap, viewModel);
 
-  widgets::DrawEntityReferenceList("Abilities", properties.abilities,
-                                   entity::EntityType::Ability, viewModel);
+    widgets::DrawEntityReferenceList("Abilities", properties.abilities,
+                                     entity::EntityType::Ability, viewModel);
 
-  widgets::DrawEntityReferenceList("Waves", properties.waves,
-                                   entity::EntityType::EnemyWave, viewModel);
+    widgets::DrawEntityReferenceList("Waves", properties.waves,
+                                     entity::EntityType::EnemyWave, viewModel);
 }
 
 void DrawEnemyPathProperties(

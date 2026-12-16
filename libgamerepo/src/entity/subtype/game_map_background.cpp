@@ -1,16 +1,16 @@
-#include <memory>
 #include <bit>
 #include <cstdint>
+#include <memory>
 
 #include "bsoncxx/builder/basic/document.hpp"
-#include "bsoncxx/types/bson_value/view.hpp"
 #include "bsoncxx/types/bson_value/value.hpp"
+#include "bsoncxx/types/bson_value/view.hpp"
+#include "libgamerepo/bson_utils.h"
 #include "libgamerepo/entity/relationship.h"
-#include "libgamerepo/entity/type.h"
-#include "libgamerepo/entity/subtype/game_map_background.h"
 #include "libgamerepo/entity/subtype/ability.h"
 #include "libgamerepo/entity/subtype/enemy_wave.h"
-#include "libgamerepo/bson_utils.h"
+#include "libgamerepo/entity/subtype/game_map_background.h"
+#include "libgamerepo/entity/type.h"
 
 using namespace libgamerepo;
 
@@ -25,10 +25,13 @@ entity::subtype::GameMapBackground::getPropertiesAsBson() const {
     bsoncxx::builder::basic::array tiles_builder;
     for (const auto &row : getTiles()) {
         bsoncxx::builder::basic::array tiles_row_builder;
-        for (const std::optional<IncludeEntityRelationship<Texture>> &rel : row) {
-            tiles_row_builder.append(rel
-                    .transform(&IncludeEntityRelationship<Texture>::toBson)
-                    .transform([](auto i) { return bsoncxx::types::bson_value::value(i); })
+        for (const std::optional<IncludeEntityRelationship<Texture>> &rel :
+             row) {
+            tiles_row_builder.append(
+                rel.transform(&IncludeEntityRelationship<Texture>::toBson)
+                    .transform([](auto i) {
+                        return bsoncxx::types::bson_value::value(i);
+                    })
                     .value_or(bsoncxx::types::b_null{}));
         }
         tiles_builder.append(tiles_row_builder.extract());
@@ -36,9 +39,7 @@ entity::subtype::GameMapBackground::getPropertiesAsBson() const {
     bsoncxx::array::value tiles = tiles_builder.extract();
 
     return bsoncxx::builder::basic::make_document(
-        kvp("cell_size", cell_size),
-        kvp("height", height),
-        kvp("width", width),
+        kvp("cell_size", cell_size), kvp("height", height), kvp("width", width),
         kvp("tiles", tiles));
 }
 
@@ -50,7 +51,8 @@ entity::subtype::GameMapBackground::fromMetaAndPropertiesBson(
     auto expected_cell_size =
         bsonutils::getBsonFieldValue(bson, "cell_size")
             .and_then(bsonutils::getBsonValueAsBsonDouble)
-            .transform_error(bsonutils::addFieldNameContext("cell_size"));;
+            .transform_error(bsonutils::addFieldNameContext("cell_size"));
+    ;
     if (!expected_cell_size) {
         return std::unexpected(std::move(expected_cell_size).error());
     }
@@ -79,19 +81,29 @@ entity::subtype::GameMapBackground::fromMetaAndPropertiesBson(
     auto expected_tiles =
         bsonutils::getBsonFieldValue(bson, "tiles")
             .and_then(bsonutils::getBsonValueAsBsonArray)
-            .and_then(bsonutils::foldBsonArrayToVector<std::vector<std::optional<IncludeEntityRelationship<Texture>>>>([](auto val) {
-                return bsonutils::getBsonValueAsBsonArray(val)
-                        .and_then(bsonutils::foldBsonArrayToVector<std::optional<IncludeEntityRelationship<Texture>>>(bsonutils::unwrapBsonOptionalValue<IncludeEntityRelationship<Texture>>([](auto valval) {
-                                return bsonutils::getBsonValueAsBsonI32(valval)
-                                        .and_then(IncludeEntityRelationship<Texture>::fromBson);
-                        })));
-            }))
+            .and_then(bsonutils::foldBsonArrayToVector<std::vector<
+                          std::optional<IncludeEntityRelationship<Texture>>>>(
+                [](auto val) {
+                    return bsonutils::getBsonValueAsBsonArray(val).and_then(
+                        bsonutils::foldBsonArrayToVector<
+                            std::optional<IncludeEntityRelationship<Texture>>>(
+                            bsonutils::unwrapBsonOptionalValue<
+                                IncludeEntityRelationship<Texture>>(
+                                [](auto valval) {
+                                    return bsonutils::getBsonValueAsBsonI32(
+                                               valval)
+                                        .and_then(IncludeEntityRelationship<
+                                                  Texture>::fromBson);
+                                })));
+                }))
             .transform_error(bsonutils::addFieldNameContext("tiles"));
     if (!expected_tiles) {
         return std::unexpected(std::move(expected_tiles).error());
     }
-    std::vector<std::vector<std::optional<IncludeEntityRelationship<Texture>>>> tiles = *expected_tiles;
+    std::vector<std::vector<std::optional<IncludeEntityRelationship<Texture>>>>
+        tiles = *expected_tiles;
 
-    return std::make_unique<GameMapBackground>(GameMapBackground(meta.getId(), meta.getName(),
-                cell_size, height, width, std::move(tiles)));
+    return std::make_unique<GameMapBackground>(
+        GameMapBackground(meta.getId(), meta.getName(), cell_size, height,
+                          width, std::move(tiles)));
 }

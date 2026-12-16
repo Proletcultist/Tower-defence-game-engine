@@ -29,11 +29,11 @@ const char *FindEntityName(const hierarchy::HierarchyViewModel &viewModel,
 } // namespace
 
 void DrawUnsigned(const char *label, uint32_t &value) {
-  ImGui::TextWrapped("%s", label);
-  ImGui::SetNextItemWidth(-FLT_MIN);
-  ImGui::PushID(label);
-  ImGui::InputScalar("##value", ImGuiDataType_U32, &value);
-  ImGui::PopID();
+    ImGui::TextWrapped("%s", label);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::PushID(label);
+    ImGui::InputScalar("##value", ImGuiDataType_U32, &value);
+    ImGui::PopID();
 }
 
 void DrawDouble(const char *label, double &value) {

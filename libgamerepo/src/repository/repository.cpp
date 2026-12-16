@@ -147,10 +147,10 @@ repository::GameRepository::read(std::filesystem::path root_path) {
     for (bsoncxx::array::element entity_el : entities) {
         auto expected_entity =
             bsonutils::getBsonValueAsBsonDocument(entity_el.get_value())
-            .and_then(entity::Entity::fromBsonAnytype)
-            .transform_error([](auto _) {
-                return error::InvalidEntityRepositoryFile();
-            });
+                .and_then(entity::Entity::fromBsonAnytype)
+                .transform_error([](auto _) {
+                    return error::InvalidEntityRepositoryFile();
+                });
         if (!expected_entity) {
             return std::unexpected(std::move(expected_entity).error());
         }
@@ -200,4 +200,3 @@ repository::GameRepository::removeEntity(uint32_t id) {
 
     return {};
 }
-

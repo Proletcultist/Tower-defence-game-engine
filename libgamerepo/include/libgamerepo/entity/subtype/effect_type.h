@@ -1,8 +1,8 @@
 #pragma once
 
+#include "libgamerepo/entity/type.h"
 #include <cstdint>
 #include <optional>
-#include "libgamerepo/entity/type.h"
 
 namespace libgamerepo {
 namespace entity {
@@ -18,20 +18,20 @@ class EffectType {
     EffectType(Value value) : value(value) {}
 
     operator Value() const { return value; }
-    EntityType asEntityType() const { 
+    EntityType asEntityType() const {
         switch (value) {
-            case EffectType::poisoning:
-                return EntityType::PoisoningEffect;
-            case EffectType::damage:
-                return EntityType::DamageEffect;
-            case EffectType::slowness:
-                return EntityType::SlownessEffect;
+        case EffectType::poisoning:
+            return EntityType::PoisoningEffect;
+        case EffectType::damage:
+            return EntityType::DamageEffect;
+        case EffectType::slowness:
+            return EntityType::SlownessEffect;
         }
     }
 
   private:
     const Value value;
 };
-}
-}
-}
+} // namespace subtype
+} // namespace entity
+} // namespace libgamerepo

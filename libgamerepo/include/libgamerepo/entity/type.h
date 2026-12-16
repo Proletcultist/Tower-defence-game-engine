@@ -1,9 +1,9 @@
 #pragma once
 
+#include "bsoncxx/types.hpp"
+#include "libgamerepo/entity/deserialization_error_fwd.h"
 #include <cstdint>
 #include <optional>
-#include "libgamerepo/entity/deserialization_error_fwd.h"
-#include "bsoncxx/types.hpp"
 
 namespace libgamerepo {
 namespace entity {

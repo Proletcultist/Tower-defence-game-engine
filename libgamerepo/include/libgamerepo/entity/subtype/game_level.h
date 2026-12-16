@@ -3,19 +3,19 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
-#include <optional>
 
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
 #include "libgamerepo/entity/deserialization_error.h"
 #include "libgamerepo/entity/entity.h"
 #include "libgamerepo/entity/relationship.h"
-#include "libgamerepo/entity/type.h"
-#include "libgamerepo/entity/subtype/game_map.h"
 #include "libgamerepo/entity/subtype/ability.h"
 #include "libgamerepo/entity/subtype/enemy_wave.h"
+#include "libgamerepo/entity/subtype/game_map.h"
+#include "libgamerepo/entity/type.h"
 
 namespace libgamerepo {
 namespace entity {
@@ -29,7 +29,8 @@ class GameLevel : public Entity {
     const std::vector<IncludeEntityRelationship<Ability>> abilities;
     const std::vector<IncludeEntityRelationship<EnemyWave>> waves;
 
-    static std::expected<std::unique_ptr<GameLevel>, error::EntityDeserializationError>
+    static std::expected<std::unique_ptr<GameLevel>,
+                         error::EntityDeserializationError>
     fromMetaAndPropertiesBson(EntityMetadata meta,
                               bsoncxx::document::view bson);
     bsoncxx::document::value getPropertiesAsBson() const override;
@@ -51,21 +52,29 @@ class GameLevel : public Entity {
     }
 
   public:
-    GameLevel(uint32_t id, std::string name,
-                    uint32_t initialPlayerHPs,
-                    std::optional<IncludeEntityRelationship<GameMap>> gameMap,
-                    std::vector<IncludeEntityRelationship<Ability>> abilities,
-                    std::vector<IncludeEntityRelationship<EnemyWave>> waves)
+    GameLevel(uint32_t id, std::string name, uint32_t initialPlayerHPs,
+              std::optional<IncludeEntityRelationship<GameMap>> gameMap,
+              std::vector<IncludeEntityRelationship<Ability>> abilities,
+              std::vector<IncludeEntityRelationship<EnemyWave>> waves)
         : Entity(entity::EntityMetadata(id, EntityType::GameLevel,
                                         std::move(name))),
           initialPlayerHPs(initialPlayerHPs), gameMap(gameMap),
           abilities(std::move(abilities)), waves(std::move(waves)) {}
-    GameLevel(uint32_t id) : GameLevel(id, "GameLevel", 100, std::nullopt, {}, {}) {}
+    GameLevel(uint32_t id)
+        : GameLevel(id, "GameLevel", 100, std::nullopt, {}, {}) {}
 
     uint32_t getInitialPlayerHPs() const { return initialPlayerHPs; }
-    std::optional<IncludeEntityRelationship<GameMap>> getGameMap() const { return gameMap; }
-    const std::vector<IncludeEntityRelationship<Ability>> &getAbilities() const { return abilities; }
-    const std::vector<IncludeEntityRelationship<EnemyWave>> &getEnemyWaves() const { return waves; }
+    std::optional<IncludeEntityRelationship<GameMap>> getGameMap() const {
+        return gameMap;
+    }
+    const std::vector<IncludeEntityRelationship<Ability>> &
+    getAbilities() const {
+        return abilities;
+    }
+    const std::vector<IncludeEntityRelationship<EnemyWave>> &
+    getEnemyWaves() const {
+        return waves;
+    }
 };
 } // namespace subtype
 } // namespace entity

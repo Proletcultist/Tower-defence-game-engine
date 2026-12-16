@@ -2,8 +2,8 @@
 
 #include <cstdint>
 #include <expected>
-#include <set>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -18,9 +18,13 @@
 namespace libgamerepo {
 namespace bsonutils {
 
-std::expected<bsoncxx::types::bson_value::view,
-                     entity::error::EntityDeserializationError>
-static getBsonFieldValue(bsoncxx::document::view bson, std::string fieldname) {
+std::expected<
+    bsoncxx::types::bson_value::view,
+    entity::error::
+        EntityDeserializationError> static getBsonFieldValue(bsoncxx::document::
+                                                                 view bson,
+                                                             std::string
+                                                                 fieldname) {
     bsoncxx::document::element elem = bson[fieldname];
     if (!elem) {
         return std::unexpected(entity::error::MissingField());
@@ -29,8 +33,13 @@ static getBsonFieldValue(bsoncxx::document::view bson, std::string fieldname) {
     }
 }
 
-std::expected<std::vector<uint8_t>, entity::error::EntityDeserializationError>
-static getBsonValueAsBytes(bsoncxx::types::bson_value::view val) {
+std::expected<
+    std::vector<uint8_t>,
+    entity::error::
+        EntityDeserializationError> static getBsonValueAsBytes(bsoncxx::types::
+                                                                   bson_value::
+                                                                       view
+                                                                           val) {
     if (val.type() != bsoncxx::type::k_binary) {
         return std::unexpected(
             entity::error::WrongBsonValueType(bsoncxx::type::k_binary));
@@ -40,8 +49,13 @@ static getBsonValueAsBytes(bsoncxx::types::bson_value::view val) {
     }
 }
 
-std::expected<bsoncxx::types::b_int32, entity::error::EntityDeserializationError>
-static getBsonValueAsBsonI32(bsoncxx::types::bson_value::view val) {
+std::expected<
+    bsoncxx::types::b_int32,
+    entity::error::
+        EntityDeserializationError> static getBsonValueAsBsonI32(bsoncxx::types::
+                                                                     bson_value::
+                                                                         view
+                                                                             val) {
     if (val.type() != bsoncxx::type::k_int32) {
         return std::unexpected(
             entity::error::WrongBsonValueType(bsoncxx::type::k_int32));
@@ -50,8 +64,12 @@ static getBsonValueAsBsonI32(bsoncxx::types::bson_value::view val) {
     }
 }
 
-std::expected<bsoncxx::types::b_double, entity::error::EntityDeserializationError>
-static getBsonValueAsBsonDouble(bsoncxx::types::bson_value::view val) {
+std::expected<
+    bsoncxx::types::b_double,
+    entity::error::
+        EntityDeserializationError> static getBsonValueAsBsonDouble(bsoncxx::types::
+                                                                        bson_value::view
+                                                                            val) {
     if (val.type() != bsoncxx::type::k_double) {
         return std::unexpected(
             entity::error::WrongBsonValueType(bsoncxx::type::k_double));
@@ -60,8 +78,13 @@ static getBsonValueAsBsonDouble(bsoncxx::types::bson_value::view val) {
     }
 }
 
-std::expected<std::string, entity::error::EntityDeserializationError>
-static getBsonValueAsString(bsoncxx::types::bson_value::view val) {
+std::expected<
+    std::string,
+    entity::error::
+        EntityDeserializationError> static getBsonValueAsString(bsoncxx::types::
+                                                                    bson_value::
+                                                                        view
+                                                                            val) {
     if (val.type() != bsoncxx::type::k_string) {
         return std::unexpected(
             entity::error::WrongBsonValueType(bsoncxx::type::k_string));
@@ -70,9 +93,12 @@ static getBsonValueAsString(bsoncxx::types::bson_value::view val) {
     }
 }
 
-std::expected<bsoncxx::document::view,
-                     entity::error::EntityDeserializationError>
-static getBsonValueAsBsonDocument(bsoncxx::types::bson_value::view val) {
+std::expected<
+    bsoncxx::document::view,
+    entity::error::
+        EntityDeserializationError> static getBsonValueAsBsonDocument(bsoncxx::types::
+                                                                          bson_value::view
+                                                                              val) {
     if (val.type() != bsoncxx::type::k_document) {
         return std::unexpected(
             entity::error::WrongBsonValueType(bsoncxx::type::k_document));
@@ -81,9 +107,12 @@ static getBsonValueAsBsonDocument(bsoncxx::types::bson_value::view val) {
     }
 }
 
-std::expected<bsoncxx::array::view,
-                     entity::error::EntityDeserializationError>
-static getBsonValueAsBsonArray(bsoncxx::types::bson_value::view val) {
+std::expected<
+    bsoncxx::array::view,
+    entity::error::
+        EntityDeserializationError> static getBsonValueAsBsonArray(bsoncxx::types::
+                                                                       bson_value::view
+                                                                           val) {
     if (val.type() != bsoncxx::type::k_array) {
         return std::unexpected(
             entity::error::WrongBsonValueType(bsoncxx::type::k_array));
@@ -92,8 +121,11 @@ static getBsonValueAsBsonArray(bsoncxx::types::bson_value::view val) {
     }
 }
 
-template <class T, class F> static auto unwrapBsonOptionalValue(F deserializer) {
-    return [deserializer](bsoncxx::types::bson_value::view val) -> std::expected<std::optional<T>, entity::error::EntityDeserializationError> {
+template <class T, class F>
+static auto unwrapBsonOptionalValue(F deserializer) {
+    return [deserializer](bsoncxx::types::bson_value::view val)
+               -> std::expected<std::optional<T>,
+                                entity::error::EntityDeserializationError> {
         if (val.type() == bsoncxx::type::k_null) {
             return std::nullopt;
         } else {
@@ -119,13 +151,15 @@ template <class T, class F> static auto foldBsonArrayToVector(F deserializer) {
     };
 }
 
-template <class T, class E, class F> static auto foldBsonArrayToMap(F deserializer) {
+template <class T, class E, class F>
+static auto foldBsonArrayToMap(F deserializer) {
     return [deserializer](bsoncxx::array::view arr)
                -> std::expected<std::map<T, E>,
                                 entity::error::EntityDeserializationError> {
         std::map<T, E> ret;
         for (bsoncxx::array::element el : arr) {
-            std::expected<std::pair<T, E>, entity::error::EntityDeserializationError>
+            std::expected<std::pair<T, E>,
+                          entity::error::EntityDeserializationError>
                 expected_val = deserializer(el.get_value());
             if (!expected_val) {
                 return std::unexpected(std::move(expected_val).error());

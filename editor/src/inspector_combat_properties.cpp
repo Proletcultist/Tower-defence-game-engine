@@ -26,7 +26,7 @@ void DrawEnemyWaveProperties(entity::EnemyWaveProperties &properties,
                                      entity::EntityType::EnemyWaveOnPath,
                                      viewModel);
 
-  widgets::DrawUnsigned("Duration", properties.duration);
+    widgets::DrawUnsigned("Duration", properties.duration);
 }
 
 void DrawEnemyWaveOnPathProperties(
@@ -49,13 +49,13 @@ void DrawTowerTypeProperties(entity::TowerTypeProperties &properties,
     widgets::DrawEntityReference("Damage type", properties.damageType,
                                  entity::EntityType::DamageType, viewModel);
 
-  widgets::DrawDouble("Attack range", properties.attackRange);
-  widgets::DrawUnsigned("Cooldown", properties.cooldown);
-  widgets::DrawUnsigned("Sell price", properties.sellPrice);
+    widgets::DrawDouble("Attack range", properties.attackRange);
+    widgets::DrawUnsigned("Cooldown", properties.cooldown);
+    widgets::DrawUnsigned("Sell price", properties.sellPrice);
 
-  widgets::DrawEntityReferencePairs("Promotions", properties.promotions,
-                                    "Required level",
-                                    entity::EntityType::TowerType, viewModel);
+    widgets::DrawEntityReferencePairs("Promotions", properties.promotions,
+                                      "Required level",
+                                      entity::EntityType::TowerType, viewModel);
 }
 
 void DrawTowerSpotProperties(entity::TowerSpotProperties &properties,
@@ -155,33 +155,36 @@ void DrawEffectProperties(entity::EffectProperties &properties) {
 
     std::visit(
         [](auto &value) {
-          using T = std::decay_t<decltype(value)>;
+            using T = std::decay_t<decltype(value)>;
 
-          if constexpr (std::is_same_v<T, entity::PoisoningEffectProperties>) {
-            widgets::DrawDouble("Range", value.range);
-            widgets::DrawUnsigned("Duration", value.duration);
-            widgets::DrawUnsigned("Rate", value.rate);
+            if constexpr (std::is_same_v<T,
+                                         entity::PoisoningEffectProperties>) {
+                widgets::DrawDouble("Range", value.range);
+                widgets::DrawUnsigned("Duration", value.duration);
+                widgets::DrawUnsigned("Rate", value.rate);
 
-            widgets::DrawUnsigned("Damage", value.damage);
-            widgets::DrawUnsigned("Poisoning duration", value.poisoningDuration);
-            widgets::DrawUnsigned("Poisoning rate", value.poisoningRate);
-          } else if constexpr (std::is_same_v<T,
-                                              entity::DamageEffectProperties>) {
-            widgets::DrawDouble("Range", value.range);
-            widgets::DrawUnsigned("Duration", value.duration);
-            widgets::DrawUnsigned("Rate", value.rate);
+                widgets::DrawUnsigned("Damage", value.damage);
+                widgets::DrawUnsigned("Poisoning duration",
+                                      value.poisoningDuration);
+                widgets::DrawUnsigned("Poisoning rate", value.poisoningRate);
+            } else if constexpr (std::is_same_v<
+                                     T, entity::DamageEffectProperties>) {
+                widgets::DrawDouble("Range", value.range);
+                widgets::DrawUnsigned("Duration", value.duration);
+                widgets::DrawUnsigned("Rate", value.rate);
 
-            widgets::DrawUnsigned("Damage", value.damage);
-          } else if constexpr (std::is_same_v<T,
-                                              entity::SlownessEffectProperties>) {
-            widgets::DrawDouble("Range", value.range);
-            widgets::DrawUnsigned("Duration", value.duration);
-            widgets::DrawUnsigned("Rate", value.rate);
+                widgets::DrawUnsigned("Damage", value.damage);
+            } else if constexpr (std::is_same_v<
+                                     T, entity::SlownessEffectProperties>) {
+                widgets::DrawDouble("Range", value.range);
+                widgets::DrawUnsigned("Duration", value.duration);
+                widgets::DrawUnsigned("Rate", value.rate);
 
-            widgets::DrawDouble("Multiplier", value.multiplier);
-            widgets::DrawUnsigned("Slowness duration", value.slownessDuration);
-              }
-          },
-          properties);
+                widgets::DrawDouble("Multiplier", value.multiplier);
+                widgets::DrawUnsigned("Slowness duration",
+                                      value.slownessDuration);
+            }
+        },
+        properties);
 }
 } // namespace inspector::combat_properties

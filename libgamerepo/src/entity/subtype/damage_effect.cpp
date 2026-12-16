@@ -74,7 +74,7 @@ entity::subtype::DamageEffect::fromMetaAndPropertiesBson(
     }
     uint32_t damage = *expected_damage;
 
-    return std::make_unique<DamageEffect>(subtype::DamageEffect(
-                meta.getId(), std::move(meta.getName()),
-                range, duration, rate, damage));
+    return std::make_unique<DamageEffect>(
+        subtype::DamageEffect(meta.getId(), std::move(meta.getName()), range,
+                              duration, rate, damage));
 }

@@ -25,8 +25,10 @@ entity::subtype::PoisoningEffect::getPropertiesAsBson() const {
     bsoncxx::types::b_int32 rate{std::bit_cast<int32_t>(getRate())};
 
     bsoncxx::types::b_int32 damage{std::bit_cast<int32_t>(getDamage())};
-    bsoncxx::types::b_int32 poisoningDuration{std::bit_cast<int32_t>(getPoisoningDuration())};
-    bsoncxx::types::b_int32 poisoningRate{std::bit_cast<int32_t>(getPoisoningRate())};
+    bsoncxx::types::b_int32 poisoningDuration{
+        std::bit_cast<int32_t>(getPoisoningDuration())};
+    bsoncxx::types::b_int32 poisoningRate{
+        std::bit_cast<int32_t>(getPoisoningRate())};
 
     return bsoncxx::builder::basic::make_document(
         kvp("range", range), kvp("duration", duration), kvp("rate", rate),
@@ -77,12 +79,12 @@ entity::subtype::PoisoningEffect::fromMetaAndPropertiesBson(
     }
     uint32_t damage = *expected_damage;
 
-
     auto expected_poisoning_duration =
         bsonutils::getBsonFieldValue(bson, "poisoning_duration")
             .and_then(bsonutils::getBsonValueAsBsonI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
-            .transform_error(bsonutils::addFieldNameContext("poisoning_duration"));
+            .transform_error(
+                bsonutils::addFieldNameContext("poisoning_duration"));
     if (!expected_poisoning_duration) {
         return std::unexpected(std::move(expected_poisoning_duration).error());
     }
@@ -99,7 +101,6 @@ entity::subtype::PoisoningEffect::fromMetaAndPropertiesBson(
     uint32_t poisoning_rate = *expected_poisoning_rate;
 
     return std::make_unique<PoisoningEffect>(subtype::PoisoningEffect(
-                meta.getId(), std::move(meta.getName()),
-                range, duration, rate,
-                damage, poisoning_duration, poisoning_rate));
+        meta.getId(), std::move(meta.getName()), range, duration, rate, damage,
+        poisoning_duration, poisoning_rate));
 }

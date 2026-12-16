@@ -6,8 +6,8 @@
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
 #include "bsoncxx/types.hpp"
-#include "libgamerepo/entity/entity.h"
 #include "libgamerepo/bson_utils.h"
+#include "libgamerepo/entity/entity.h"
 #include "libgamerepo/entity/relationship.h"
 #include "libgamerepo/entity/relationship_kind.h"
 
