@@ -11,6 +11,7 @@
 #include <memory>
 #include <algorithm>
 #include <iterator>
+#include <variant>
 
 static entity::Entity repoEntityToEditorEntity(const std::unique_ptr<libgamerepo::entity::Entity> &raw_ent) {
     switch (raw_ent->getMetadata().getType()) {
@@ -360,20 +361,390 @@ static entity::Entity repoEntityToEditorEntity(const std::unique_ptr<libgamerepo
     }
 }
 
+static std::optional<std::unique_ptr<libgamerepo::entity::Entity>>
+editorEntityToRepoEntity(const entity::Entity &raw_ent) {
+    switch (raw_ent.type) {
+      case entity::EntityType::None: {
+          return std::nullopt;
+      }
+      case entity::EntityType::Level: {
+          entity::LevelProperties props = std::get<entity::LevelProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::GameMap>> gameMap = props.gameMap
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::GameMap>(id);
+              });
+
+          std::vector<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Ability>> abilities;
+          std::transform(props.abilities.begin(), props.abilities.end(),
+              std::back_inserter(abilities),
+              [](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Ability>(id);
+              });
+
+          std::vector<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyWave>> waves;
+          std::transform(props.waves.begin(), props.waves.end(),
+              std::back_inserter(waves),
+              [](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyWave>(id); 
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::GameLevel>(libgamerepo::entity::subtype::GameLevel(
+              raw_ent.id,
+              raw_ent.name,
+              props.initialPlayerHPs,
+              gameMap,
+              abilities,
+              waves
+          ));
+      }
+      case entity::EntityType::GameMapBackground: {
+          entity::GameMapBackgroundProperties props = std::get<entity::GameMapBackgroundProperties>(raw_ent.properties);
+
+          std::vector<std::vector<std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>>>> tiles;
+          std::transform(props.tiles.begin(), props.tiles.end(),
+              std::back_inserter(tiles),
+              [](const auto &innerVec) { 
+                  std::vector<std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>>> innerResult;
+
+                  std::transform(innerVec.begin(), innerVec.end(),
+                      std::back_inserter(innerResult),
+                      [](auto maybe_id) { 
+                          return maybe_id.transform([](uint32_t id) { 
+                              return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>(id);
+                          }); 
+                      });
+
+                  return innerResult;
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::GameMapBackground>(libgamerepo::entity::subtype::GameMapBackground(
+              raw_ent.id,
+              raw_ent.name,
+              props.cellSize,
+              props.height,
+              props.width,
+              tiles
+          ));
+      }
+      case entity::EntityType::GameMap: {
+          entity::GameMapProperties props = std::get<entity::GameMapProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::GameMapBackground>> background = props.background
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::GameMapBackground>(id);
+              });
+
+          std::vector<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerSpot>> spots;
+          std::transform(props.spots.begin(), props.spots.end(),
+              std::back_inserter(spots),
+              [](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerSpot>(id);
+              });
+
+          std::vector<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyPath>> paths;
+          std::transform(props.paths.begin(), props.paths.end(),
+              std::back_inserter(paths),
+              [](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyPath>(id); 
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::GameMap>(libgamerepo::entity::subtype::GameMap(
+              raw_ent.id,
+              raw_ent.name,
+              background,
+              spots,
+              paths
+          ));
+      }
+      case entity::EntityType::Texture: {
+          entity::TextureProperties props = std::get<entity::TextureProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::subtype::ImageData> image = props.image
+              .transform([](auto img) { 
+                      return libgamerepo::entity::subtype::ImageData { 
+                          img.extension,
+                          img.bytes,
+                      };
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::Texture>(libgamerepo::entity::subtype::Texture(
+              raw_ent.id,
+              raw_ent.name,
+              image
+          ));
+      }
+      case entity::EntityType::EnemyType: {
+          entity::EnemyTypeProperties props = std::get<entity::EnemyTypeProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>> texture = props.texture
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>(id);
+              });
+
+          std::map<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Effect>, double> effectMultipliers;
+          for (const auto &kv : props.effectMultipliers) {
+              effectMultipliers.emplace(
+                  libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Effect>(kv.first),
+                  kv.second
+              );
+          }
+
+          return std::make_unique<libgamerepo::entity::subtype::EnemyType>(libgamerepo::entity::subtype::EnemyType(
+              raw_ent.id,
+              raw_ent.name,
+              texture,
+              props.speed,
+              props.hitPoints,
+              props.reward,
+              effectMultipliers
+          ));
+      }
+      case entity::EntityType::EnemyWave: {
+          entity::EnemyWaveProperties props = std::get<entity::EnemyWaveProperties>(raw_ent.properties);
+
+          std::vector<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyWaveOnPath>> paths;
+          std::transform(props.paths.begin(), props.paths.end(),
+              std::back_inserter(paths),
+              [](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyWaveOnPath>(id); 
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::EnemyWave>(libgamerepo::entity::subtype::EnemyWave(
+              raw_ent.id,
+              raw_ent.name,
+              paths,
+              props.duration
+          ));
+      }
+      case entity::EntityType::EnemyWaveOnPath: {
+          entity::EnemyWaveOnPathProperties props = std::get<entity::EnemyWaveOnPathProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::ReferenceEntityRelationship<libgamerepo::entity::subtype::EnemyPath>> path = props.path
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::ReferenceEntityRelationship<libgamerepo::entity::subtype::EnemyPath>(id);
+              });
+
+          std::vector<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyType>> enemyTypes;
+          std::transform(props.enemyTypes.begin(), props.enemyTypes.end(),
+              std::back_inserter(enemyTypes),
+              [](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::EnemyType>(id); 
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::EnemyWaveOnPath>(libgamerepo::entity::subtype::EnemyWaveOnPath(
+              raw_ent.id,
+              raw_ent.name,
+              path,
+              enemyTypes,
+              props.spawnRate
+          ));
+      }
+      case entity::EntityType::EnemyPath: {
+          entity::EnemyPathProperties props = std::get<entity::EnemyPathProperties>(raw_ent.properties);
+
+          return std::make_unique<libgamerepo::entity::subtype::EnemyPath>(libgamerepo::entity::subtype::EnemyPath(
+              raw_ent.id,
+              raw_ent.name,
+              props.waypoints
+          ));
+      }
+      case entity::EntityType::TowerType: {
+          entity::TowerTypeProperties props = std::get<entity::TowerTypeProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>> texture = props.texture
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>(id);
+              });
+
+          std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::DamageType>> damageType = props.damageType
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::DamageType>(id);
+              });
+
+          std::vector<std::pair<uint32_t, libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerType>>> promotions;
+          std::transform(props.promotions.begin(), props.promotions.end(),
+              std::back_inserter(promotions),
+              [](auto cost_rel) -> std::pair<uint32_t, libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerType>> { 
+                  return {
+                      cost_rel.first,
+                      libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerType>(cost_rel.second)
+                  };
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::TowerType>(libgamerepo::entity::subtype::TowerType(
+              raw_ent.id,
+              raw_ent.name,
+              texture,
+              damageType,
+              props.attackRange,
+              props.cooldown,
+              props.sellPrice,
+              promotions
+          ));
+      }
+      case entity::EntityType::TowerSpot: {
+          entity::TowerSpotProperties props = std::get<entity::TowerSpotProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>> texture = props.texture
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>(id);
+              });
+
+          std::vector<std::pair<uint32_t, libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerType>>> buildableTowers;
+          std::transform(props.buildableTowers.begin(), props.buildableTowers.end(),
+              std::back_inserter(buildableTowers),
+              [](auto cost_rel) -> std::pair<uint32_t, libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerType>> { 
+                  return {
+                      cost_rel.first,
+                      libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::TowerType>(cost_rel.second)
+                  };
+              });
+
+          return std::make_unique<libgamerepo::entity::subtype::TowerSpot>(libgamerepo::entity::subtype::TowerSpot(
+              raw_ent.id,
+              raw_ent.name,
+              props.x,
+              props.y,
+              texture,
+              buildableTowers
+          ));
+      }
+      case entity::EntityType::DamageType: {
+          entity::DamageTypeProperties props = std::get<entity::DamageTypeProperties>(raw_ent.properties);
+
+          std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>> texture = props.texture
+              .transform([](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Texture>(id);
+              });
+
+          std::vector<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Effect>> effects;
+          std::transform(props.effects.begin(), props.effects.end(),
+              std::back_inserter(effects),
+              [](uint32_t id) { 
+                  return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::Effect>(id); 
+              });
+
+          libgamerepo::entity::subtype::DamageKind kind = libgamerepo::entity::subtype::DamageKind::projectile;
+          switch (props.kind) {
+              case entity::DamageKind::Projectile:
+                  kind = libgamerepo::entity::subtype::DamageKind::projectile;
+                  break;
+              case entity::DamageKind::InstantReach:
+                  kind = libgamerepo::entity::subtype::DamageKind::instantReach;
+                  break;
+              case entity::DamageKind::HomingProjectile:
+                  kind = libgamerepo::entity::subtype::DamageKind::homingProjectile;
+                  break;
+          }
+
+          return std::make_unique<libgamerepo::entity::subtype::DamageType>(libgamerepo::entity::subtype::DamageType(
+              raw_ent.id,
+              raw_ent.name,
+              texture,
+              effects,
+              kind
+          ));
+      }
+      case entity::EntityType::Ability: {
+          entity::AbilityProperties props = std::get<entity::AbilityProperties>(raw_ent.properties);
+
+          return std::visit(
+                  [&raw_ent](auto value) -> std::unique_ptr<libgamerepo::entity::Entity> {
+                    using T = std::decay_t<decltype(value)>;
+
+                    if constexpr (std::is_same_v<T, entity::HealingAbilityProperties>) {
+                        return std::make_unique<libgamerepo::entity::subtype::HealingAbility>(libgamerepo::entity::subtype::HealingAbility(
+                            raw_ent.id,
+                            raw_ent.name,
+                            value.hitPoints
+                        ));
+                    } else if constexpr (std::is_same_v<T, entity::DamageAbilityProperties>) {
+                        std::optional<libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::DamageType>> damageType = value.damageType
+                            .transform([](uint32_t id) { 
+                                return libgamerepo::entity::IncludeEntityRelationship<libgamerepo::entity::subtype::DamageType>(id);
+                            });
+
+                        return std::make_unique<libgamerepo::entity::subtype::DamageAbility>(libgamerepo::entity::subtype::DamageAbility(
+                            raw_ent.id,
+                            raw_ent.name,
+                            damageType
+                        ));
+                    } else {
+                       throw std::invalid_argument("Unknown ability properties type");
+                    }
+                  },
+                  props.ability);
+      }
+      case entity::EntityType::Effect: {
+          entity::EffectProperties props = std::get<entity::EffectProperties>(raw_ent.properties);
+
+          return std::visit(
+                  [&raw_ent](auto value) -> std::unique_ptr<libgamerepo::entity::Entity> {
+                    using T = std::decay_t<decltype(value)>;
+
+                    if constexpr (std::is_same_v<T, entity::PoisoningEffectProperties>) {
+                        return std::make_unique<libgamerepo::entity::subtype::PoisoningEffect>(libgamerepo::entity::subtype::PoisoningEffect(
+                            raw_ent.id,
+                            raw_ent.name,
+                            value.range,
+                            value.duration,
+                            value.rate,
+                            value.damage,
+                            value.poisoningDuration,
+                            value.poisoningRate
+                        ));
+                    } else if constexpr (std::is_same_v<T, entity::DamageEffectProperties>) {
+                        return std::make_unique<libgamerepo::entity::subtype::DamageEffect>(libgamerepo::entity::subtype::DamageEffect(
+                            raw_ent.id,
+                            raw_ent.name,
+                            value.range,
+                            value.duration,
+                            value.rate,
+                            value.damage
+                        ));
+                    } else if constexpr (std::is_same_v<T, entity::SlownessEffectProperties>) {
+                        return std::make_unique<libgamerepo::entity::subtype::SlownessEffect>(libgamerepo::entity::subtype::SlownessEffect(
+                            raw_ent.id,
+                            raw_ent.name,
+                            value.range,
+                            value.duration,
+                            value.rate,
+                            value.multiplier,
+                            value.slownessDuration
+                        ));
+                    } else {
+                       throw std::invalid_argument("Unknown effect properties type");
+                    }
+                  },
+                  props);
+      }
+    }
+}
+
 hierarchy::HierarchyViewModel
-repository_mapping::repoToHierarchy(libgamerepo::repository::GameRepository repo) {
+repository_mapping::repoToHierarchy(const libgamerepo::repository::GameRepository &repo) {
     std::vector<entity::Entity> entities;
 
     for (const auto & [_, ent] : repo.getEntities()) {
         entities.push_back(repoEntityToEditorEntity(ent));
     }
 
-    return std::move(hierarchy::HierarchyViewModel(std::move(entities), repo.getNextId()));
+    return hierarchy::HierarchyViewModel(std::move(entities), repo.getNextId());
 }
 
-/*
 libgamerepo::repository::GameRepository 
-repository_mapping::hierarchyToRepo(hierarchy::HierarchyViewModel hier) {
-    return hierarchy::HierarchyViewModel();
+repository_mapping::hierarchyToRepo(const hierarchy::HierarchyViewModel &hier) {
+    std::map<uint32_t, std::unique_ptr<libgamerepo::entity::Entity>> entities;
+
+    for (const auto &[_, ents] : hier.getProjectEntities()) {
+        for (const entity::Entity &ent : ents) {
+            std::optional<std::unique_ptr<libgamerepo::entity::Entity>> mapped_ent =  editorEntityToRepoEntity(ent);
+            if (mapped_ent) {
+                entities.emplace(ent.id, std::move(*mapped_ent));
+            }
+        }
+    }
+
+    return libgamerepo::repository::GameRepository(std::move(entities), hier.getNextId());
 }
-*/

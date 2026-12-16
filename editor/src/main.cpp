@@ -94,6 +94,11 @@ int main() {
             break;
         }
         case menu::MenuBarAction::SAVE: {
+            if (!menuFileDialog.isOpened() && hierarchyViewModel) {
+                IGFD::FileDialogConfig config;
+                config.path = ".";
+                menuFileDialog.openDialog("ChooseSaveProjectDir", "Choose Project Directory", NULL, config);
+            }
             break;
         }
     }
@@ -112,7 +117,7 @@ int main() {
                 // TODO: User frienly error output
                 std::cout << "FAIL" << std::endl;
             } else {
-                hierarchyViewModel = repository_mapping::repoToHierarchy(std::move(*expected_repo));
+                hierarchyViewModel = repository_mapping::repoToHierarchy(*expected_repo);
             }
         }
 
@@ -129,8 +134,22 @@ int main() {
                 // TODO: User frienly error output
                 std::cout << "FAIL" << std::endl;
             } else {
-                hierarchyViewModel = repository_mapping::repoToHierarchy(std::move(*expected_repo));
+                hierarchyViewModel = repository_mapping::repoToHierarchy(*expected_repo);
             }
+        }
+
+        // close
+        menuFileDialog.close();
+    } else if (menuFileDialog.display("ChooseSaveProjectDir")) {
+        if (menuFileDialog.isOk() && hierarchyViewModel) {
+            std::string filePath = menuFileDialog.getCurrentPath();
+            std::filesystem::path root_path(filePath);
+
+            auto expected_write = repository_mapping::hierarchyToRepo(*hierarchyViewModel).write(root_path);
+            if (!expected_write) {
+                // TODO: User frienly error output
+                std::cout << "FAIL" << std::endl;
+            } 
         }
 
         // close

@@ -56,7 +56,10 @@ public:
 
     const LevelNode *GetOpenLevelRoot() const;
 
-  private:
+  const std::map<entity::EntityType, std::vector<HierarchyItem>> &getProjectEntities() const { return projectEntities_; }
+  EntityId getNextId() const { return nextEntityId_; }
+
+private:
     std::map<entity::EntityType, std::vector<HierarchyItem>> projectEntities_;
     std::vector<LevelNode> levelRoots_;
 

@@ -39,7 +39,7 @@ class DamageKind {
     }
     int32_t toUnderlying() const { return static_cast<int32_t>(value); }
 
-    const Value value;
+    Value value;
 };
 }
 }
