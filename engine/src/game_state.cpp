@@ -16,56 +16,72 @@ void GameState::setBaseHP(int32_t baseHP) noexcept { baseHP_ = baseHP; }
 
 uint16_t GameState::getWaveNumber() const noexcept { return waveNumber_; }
 void GameState::setWaveNumber(uint16_t waveNumber) noexcept {
-  waveNumber_ = waveNumber;
+    waveNumber_ = waveNumber;
+}
+
+const EnemyWave *GameState::getCurrentWave() const noexcept {
+    return currentWave_;
+}
+
+void GameState::setCurrentWave(const EnemyWave *wave) noexcept {
+    currentWave_ = wave;
+}
+
+std::vector<Enemy> &GameState::getEnemies() noexcept { return enemies_; }
+
+const std::vector<Enemy> &GameState::getEnemies() const noexcept {
+    return enemies_;
 }
 
 double GameState::getGameSpeedMultiplier() const noexcept {
-  return gameSpeedMultiplier_;
+    return gameSpeedMultiplier_;
 }
 void GameState::setGameSpeedMultiplier(double multiplier) {
-  if (!(multiplier > 0.0))
-    throw std::invalid_argument("Game speed multiplier must be >0.0");
+    if (!(multiplier > 0.0))
+        throw std::invalid_argument("Game speed multiplier must be >0.0");
 
-  gameSpeedMultiplier_ = multiplier;
+    gameSpeedMultiplier_ = multiplier;
 }
 
 const std::vector<EngineTowerSpot> &GameState::getTowerSpots() const noexcept {
-  return towerSpots_;
+    return towerSpots_;
 }
 
 void GameState::addTowerSpot(const EngineTowerSpot &spot) {
-  const auto sameId = [&spot](const EngineTowerSpot &other) {
-    return other.getId() == spot.getId();
-  };
+    const auto sameId = [&spot](const EngineTowerSpot &other) {
+        return other.getId() == spot.getId();
+    };
 
-  if (std::any_of(towerSpots_.begin(), towerSpots_.end(), sameId))
-    throw std::invalid_argument("Tower spot " + std::to_string(spot.getId()) +
-                                " already exists.");
+    if (std::any_of(towerSpots_.begin(), towerSpots_.end(), sameId))
+        throw std::invalid_argument(
+            "Tower spot " + std::to_string(spot.getId()) + " already exists.");
 
-  towerSpots_.push_back(spot);
+    towerSpots_.push_back(spot);
 }
 
 EngineTowerSpot &GameState::getTowerSpot(uint32_t spotId) {
-  const auto it = std::find_if(
-      towerSpots_.begin(), towerSpots_.end(),
-      [spotId](const EngineTowerSpot &spot) { return spot.getId() == spotId; });
+    const auto it = std::find_if(towerSpots_.begin(), towerSpots_.end(),
+                                 [spotId](const EngineTowerSpot &spot) {
+                                     return spot.getId() == spotId;
+                                 });
 
-  if (it == towerSpots_.end())
-    throw std::out_of_range("Tower spot " + std::to_string(spotId) +
-                            " does not exist.");
+    if (it == towerSpots_.end())
+        throw std::out_of_range("Tower spot " + std::to_string(spotId) +
+                                " does not exist.");
 
-  return *it;
+    return *it;
 }
 
 const EngineTowerSpot &GameState::getTowerSpot(uint32_t spotId) const {
-  const auto it = std::find_if(
-      towerSpots_.begin(), towerSpots_.end(),
-      [spotId](const EngineTowerSpot &spot) { return spot.getId() == spotId; });
+    const auto it = std::find_if(towerSpots_.begin(), towerSpots_.end(),
+                                 [spotId](const EngineTowerSpot &spot) {
+                                     return spot.getId() == spotId;
+                                 });
 
-  if (it == towerSpots_.end())
-    throw std::out_of_range("Tower spot " + std::to_string(spotId) +
-                            " does not exist.");
+    if (it == towerSpots_.end())
+        throw std::out_of_range("Tower spot " + std::to_string(spotId) +
+                                " does not exist.");
 
-  return *it;
+    return *it;
 }
-}
+} // namespace engine

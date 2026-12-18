@@ -1,5 +1,7 @@
 #include "engine/game_engine.h"
 
+#include <algorithm>
+
 #include "engine/test_level.h"
 #include "raylib.h"
 
@@ -10,122 +12,184 @@ constexpr int windowHeight = 450;
 constexpr int targetFps = 60;
 
 int GameEngine::run() {
-  InitWindow(windowWidth, windowHeight, windowTitle);
-  if (!IsWindowReady())
-    return 1;
+    InitWindow(windowWidth, windowHeight, windowTitle);
+    if (!IsWindowReady())
+        return 1;
 
-  SetTargetFPS(targetFps);
+    SetTargetFPS(targetFps);
 
-  static Texture texture;
-  texture = LoadTestTowerTexture();
+    static Texture texture;
+    texture = LoadTestTowerTexture();
 
-  LoadTestLevel(state_, &texture);
-  GameState &game = state_.getGameState();
-  controlPanel_.updateSpeedDisplay(game.getGameSpeedMultiplier());
+    LoadTestLevel(state_, &texture);
+    GameState &game = state_.getGameState();
+    controlPanel_.updateSpeedDisplay(game.getGameSpeedMultiplier());
 
-  towerViews_.reserve(game.getTowerSpots().size());
+    towerViews_.reserve(game.getTowerSpots().size());
 
-  for (const auto &spot : game.getTowerSpots()) {
-    towerViews_.emplace_back(game.getTowerSpot(spot.getId()),
-                             [this](EngineTowerSpot &selected) {
-                               controller_.openActionsMenuForTower(selected);
-                             });
-  }
+    for (const auto &spot : game.getTowerSpots()) {
+        towerViews_.emplace_back(
+            game.getTowerSpot(spot.getId()), [this](EngineTowerSpot &selected) {
+                controller_.openActionsMenuForTower(selected);
+            });
+    }
 
-  refreshHud();
+    controlPanel_.enableNextWaveButton();
+    refreshHud();
 
-  while (!WindowShouldClose()) {
-    handleInput();
+    while (!WindowShouldClose()) {
+        handleInput();
 
-    const float speed =
-        static_cast<float>(state_.getGameState().getGameSpeedMultiplier());
-    update(GetFrameTime() * speed);
+        const float speed =
+            static_cast<float>(state_.getGameState().getGameSpeedMultiplier());
+        update(GetFrameTime() * speed);
 
-    BeginDrawing();
-    ClearBackground(RAYWHITE);
-    draw();
-    EndDrawing();
-  }
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+        draw();
+        EndDrawing();
+    }
 
-  actionsMenu_.close();
-  upgradeMenu_.close();
-  towerViews_.clear();
+    actionsMenu_.close();
+    upgradeMenu_.close();
+    towerViews_.clear();
 
-  UnloadTexture(texture.image);
-  texture = {};
+    UnloadTexture(texture.image);
+    texture = {};
 
-  CloseWindow();
-  return 0;
+    CloseWindow();
+    return 0;
 }
 
 void GameEngine::handleInput() {
-  if (upgradeMenu_.isOpen()) {
-    bool close = false;
-    const auto option = upgradeMenu_.handleInput(close);
+    if (state_.getGameState().getBaseHP() <= 0 || waves_.finished())
+        return;
 
-    if (option) {
-      auto &spot = *upgradeMenu_.getOpenedFor();
-      const auto &[price, type] = *option;
+    if (upgradeMenu_.isOpen()) {
+        bool close = false;
+        const auto option = upgradeMenu_.handleInput(close);
 
-      if (const auto *current = spot.getTowerType())
-        controller_.upgradeTower(spot, *current, *type);
-      else
-        controller_.placeTower(spot, *type, price);
+        if (option) {
+            auto &spot = *upgradeMenu_.getOpenedFor();
+            const auto &[price, type] = *option;
+
+            if (const auto *current = spot.getTowerType())
+                controller_.upgradeTower(spot, *current, *type);
+            else
+                controller_.placeTower(spot, *type, price);
+        }
+
+        if (close || option)
+            upgradeMenu_.close();
+
+        return;
     }
 
-    if (close || option)
-      upgradeMenu_.close();
+    if (actionsMenu_.isOpen()) {
+        const auto action = actionsMenu_.handleInput();
 
-    return;
-  }
+        if (action == TowerAction::None)
+            return;
 
-  if (actionsMenu_.isOpen()) {
-    const auto action = actionsMenu_.handleInput();
+        auto &spot = *actionsMenu_.getOpenedFor();
+        actionsMenu_.close();
 
-    if (action == TowerAction::None)
-      return;
+        if (action == TowerAction::Upgrade)
+            controller_.openUpgradeMenuForTower(spot);
+        else if (action == TowerAction::Sell)
+            controller_.sellTower(spot);
 
-    auto &spot = *actionsMenu_.getOpenedFor();
-    actionsMenu_.close();
+        return;
+    }
 
-    if (action == TowerAction::Upgrade)
-      controller_.openUpgradeMenuForTower(spot);
-    else if (action == TowerAction::Sell)
-      controller_.sellTower(spot);
+    if (controlPanel_.handleInput())
+        return;
 
-    return;
-  }
-
-  if (controlPanel_.handleInput())
-    return;
-
-  for (const auto &view : towerViews_) {
-    if (view.handleInput())
-      break;
-  }
+    for (const auto &view : towerViews_) {
+        if (view.handleInput())
+            break;
+    }
 }
 
 void GameEngine::update(float deltaTime) {
-  (void)deltaTime;
+    if (state_.getGameState().getBaseHP() <= 0 || waves_.finished())
+        return;
 
-  for (auto &view : towerViews_)
-    view.refresh();
+    while (deltaTime > 0 && state_.getGameState().getBaseHP() > 0) {
+        const float step = std::min(deltaTime, 1.0f / 60);
+
+        movement_.moveEnemies(step);
+        waves_.updateSpawns(step);
+
+        deltaTime -= step;
+    }
+
+    if (waves_.canStart())
+        controlPanel_.enableNextWaveButton();
+    else
+        controlPanel_.disableNextWaveButton();
+
+    refreshHud();
+
+    for (auto &view : towerViews_)
+        view.refresh();
 }
 
 void GameEngine::draw() const {
-  for (const auto &view : towerViews_)
-    view.draw();
+    const auto &game = state_.getGameState();
+    const auto *wave = game.getCurrentWave();
 
-  hud_.draw();
-  controlPanel_.draw();
-  actionsMenu_.draw();
-  upgradeMenu_.draw();
+    if (!wave)
+        wave = &GetFirstTestWave();
+
+    for (const auto &lane : wave->paths) {
+        if (!lane.path || lane.path->waypoints.empty())
+            continue;
+
+        const auto &points = lane.path->waypoints;
+
+        for (std::size_t i = 1; i < points.size(); i++) {
+            const auto [x, y] = points[i - 1];
+            const auto [tx, ty] = points[i];
+
+            DrawLineEx({static_cast<float>(x), static_cast<float>(y)},
+                       {static_cast<float>(tx), static_cast<float>(ty)}, 10.0f,
+                       LIGHTGRAY);
+        }
+
+        const auto [x, y] = points.back();
+
+        DrawRectangle(static_cast<int>(x) - 15, static_cast<int>(y) - 15, 30,
+                      30, DARKBLUE);
+    }
+
+    for (const auto &enemy : game.getEnemies()) {
+        DrawCircle(static_cast<int>(enemy.state.x),
+                   static_cast<int>(enemy.state.y), 10.0f, RED);
+    }
+
+    for (const auto &view : towerViews_)
+        view.draw();
+
+    hud_.draw();
+    controlPanel_.draw();
+    actionsMenu_.draw();
+    upgradeMenu_.draw();
+
+    if (game.getBaseHP() <= 0 || waves_.finished()) {
+        const char *message = game.getBaseHP() <= 0 ? "Game Over" : "You Win";
+
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(),
+                      Fade(BLACK, 0.7f));
+        DrawText(message, (GetScreenWidth() - MeasureText(message, 40)) / 2,
+                 GetScreenHeight() / 2 - 20, 40, RAYWHITE);
+    }
 }
 
 void GameEngine::refreshHud() {
-  const engine::GameState &gameState = state_.getGameState();
-  hud_.updateMoney(gameState.getMoney());
-  hud_.updateBaseHP(gameState.getBaseHP());
-  hud_.updateWave(gameState.getWaveNumber());
+    const engine::GameState &gameState = state_.getGameState();
+    hud_.updateMoney(gameState.getMoney());
+    hud_.updateBaseHP(gameState.getBaseHP());
+    hud_.updateWave(gameState.getWaveNumber());
 }
 } // namespace engine

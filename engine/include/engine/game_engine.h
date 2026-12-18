@@ -5,33 +5,39 @@
 #include "engine/engine_state.h"
 #include "engine/game_control_panel.h"
 #include "engine/game_hud.h"
+#include "engine/movement_system.h"
 #include "engine/player_input_controller.h"
+#include "engine/test_level.h"
 #include "engine/tower_actions_menu_view.h"
 #include "engine/tower_upgrade_menu.h"
 #include "engine/tower_view.h"
+#include "engine/wave_manager.h"
 
 namespace engine {
 class GameEngine {
-public:
-  int run();
+  public:
+    int run();
 
-private:
-  void handleInput();
-  void update(float deltaTime);
-  void draw() const;
-  void refreshHud();
+  private:
+    void handleInput();
+    void update(float deltaTime);
+    void draw() const;
+    void refreshHud();
 
-  EngineState state_;
-  GameHUD hud_;
+    EngineState state_;
+    GameHUD hud_;
 
-  TowerActionsMenuView actionsMenu_;
-  TowerUpgradeMenu upgradeMenu_;
-  GameControlPanel controlPanel_{[this](double multiplier) {
-    controller_.changeGameSpeed(multiplier);
-  }};
-  PlayerInputController controller_{state_, hud_, actionsMenu_, upgradeMenu_,
-                                    controlPanel_};
+    WaveManager waves_{state_.getGameState(), GetFirstTestWave()};
+    MovementSystem movement_{state_.getGameState()};
 
-  std::vector<TowerView> towerViews_;
+    TowerActionsMenuView actionsMenu_;
+    TowerUpgradeMenu upgradeMenu_;
+    GameControlPanel controlPanel_{
+        [this](double multiplier) { controller_.changeGameSpeed(multiplier); },
+        [this]() { waves_.startNextWave(); }};
+    PlayerInputController controller_{state_, hud_, actionsMenu_, upgradeMenu_,
+                                      controlPanel_};
+
+    std::vector<TowerView> towerViews_;
 };
 } // namespace engine
