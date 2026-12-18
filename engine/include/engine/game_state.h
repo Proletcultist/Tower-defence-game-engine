@@ -1,11 +1,13 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 #include "engine/enemy.h"
 #include "engine/enemy_wave.h"
 #include "engine/engine_tower_spot.h"
+#include "engine/projectile.h"
 
 namespace engine {
 class GameState {
@@ -28,6 +30,10 @@ class GameState {
     std::vector<Enemy> &getEnemies() noexcept;
     const std::vector<Enemy> &getEnemies() const noexcept;
 
+    std::vector<std::unique_ptr<Projectile>> &getProjectiles() noexcept;
+    const std::vector<std::unique_ptr<Projectile>> &
+    getProjectiles() const noexcept;
+
     double getGameSpeedMultiplier() const noexcept;
     void setGameSpeedMultiplier(double multiplier);
 
@@ -42,6 +48,7 @@ class GameState {
     uint16_t waveNumber_ = 0;
     const EnemyWave *currentWave_ = nullptr;
     std::vector<Enemy> enemies_;
+    std::vector<std::unique_ptr<Projectile>> projectiles_;
     double gameSpeedMultiplier_ = 1.0;
     std::vector<EngineTowerSpot> towerSpots_;
 };

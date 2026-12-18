@@ -120,6 +120,7 @@ void GameEngine::update(float deltaTime) {
 
         combat_.processAttacks(step);
         movement_.moveEnemies(step);
+        movement_.moveProjectiles(step);
         waves_.updateSpawns(step);
 
         deltaTime -= step;
