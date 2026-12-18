@@ -1,0 +1,18 @@
+#pragma once
+
+#include "engine/game_state.h"
+
+namespace engine {
+class CombatSystem {
+  public:
+    explicit CombatSystem(GameState &game) : game_(game) {}
+
+    void processAttacks(double deltaTime);
+    void applyDamage(Enemy &enemy, double damage);
+    bool checkEnemyDeath(const Enemy &enemy) const;
+    void rewardPlayer(const Enemy &enemy);
+
+  private:
+    GameState &game_;
+};
+} // namespace engine

@@ -35,13 +35,21 @@ const EnemyWave &GetFirstTestWave() {
 }
 
 void LoadTestLevel(EngineState &state, const Texture *texture) {
-    static TowerType sniper{nullptr, nullptr, 250.0, 3, 90, {}};
+    static const Damage hit = [] {
+        Damage damage;
+        damage.damage = 10;
+        return damage;
+    }();
+
+    static const DamageType attack{nullptr, {&hit}, DamageKind::InstantReach};
+
+    static TowerType sniper{nullptr, &attack, 250.0, 3, 90, {}};
     sniper.texture = texture;
 
-    static const TowerType archer{nullptr, nullptr, 120.0,
+    static const TowerType archer{nullptr, &attack, 120.0,
                                   1,       25,      {{120, &sniper}}};
 
-    static const TowerType cannon{nullptr, nullptr, 100.0, 2, 40, {}};
+    static const TowerType cannon{nullptr, &attack, 100.0, 2, 40, {}};
 
     const std::vector<TowerOption> buildable{{50, &archer}, {80, &cannon}};
 

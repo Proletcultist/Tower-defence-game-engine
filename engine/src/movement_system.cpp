@@ -51,4 +51,27 @@ void MovementSystem::moveEnemies(double deltaTime) {
         }
     }
 }
+
+void MovementSystem::moveProjectiles(double deltaTime) {
+    if (deltaTime <= 0)
+        return;
+
+    for (auto &projectile : game_.getProjectiles()) {
+        const auto [targetX, targetY] = projectile->getTarget();
+
+        const double dx = targetX - projectile->x;
+        const double dy = targetY - projectile->y;
+
+        const double distance = std::hypot(dx, dy);
+        const double step = projectile->speed * deltaTime;
+
+        if (distance <= step) {
+            projectile->x = targetX;
+            projectile->y = targetY;
+        } else if (step > 0) {
+            projectile->x = dx * step / distance;
+            projectile->y = dy * step / distance;
+        }
+    }
+}
 } // namespace engine

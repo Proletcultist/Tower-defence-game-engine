@@ -118,7 +118,9 @@ void GameEngine::update(float deltaTime) {
     while (deltaTime > 0 && state_.getGameState().getBaseHP() > 0) {
         const float step = std::min(deltaTime, 1.0f / 60);
 
+        combat_.processAttacks(step);
         movement_.moveEnemies(step);
+        movement_.moveProjectiles(step);
         waves_.updateSpawns(step);
 
         deltaTime -= step;

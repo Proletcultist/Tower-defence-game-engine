@@ -33,6 +33,15 @@ const std::vector<Enemy> &GameState::getEnemies() const noexcept {
     return enemies_;
 }
 
+std::vector<std::unique_ptr<Projectile>> &GameState::getProjectiles() noexcept {
+    return projectiles_;
+}
+
+const std::vector<std::unique_ptr<Projectile>> &
+GameState::getProjectiles() const noexcept {
+    return projectiles_;
+}
+
 double GameState::getGameSpeedMultiplier() const noexcept {
     return gameSpeedMultiplier_;
 }
