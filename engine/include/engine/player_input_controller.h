@@ -7,13 +7,17 @@
 #include "engine/game_hud.h"
 
 namespace engine {
+class GameControlPanel;
 class TowerActionsMenuView;
 class TowerUpgradeMenu;
 class PlayerInputController {
 public:
   PlayerInputController(EngineState &engineState, GameHUD &gameHUD,
                         TowerActionsMenuView &actionsMenu,
-                        TowerUpgradeMenu &upgradeMenu) noexcept;
+                        TowerUpgradeMenu &upgradeMenu,
+                        GameControlPanel &controlPanel) noexcept;
+
+  void changeGameSpeed(double multiplier);
 
   bool hasTower(uint32_t spotId) const;
   bool placeTower(EngineTowerSpot &towerSpot, const TowerType &towerType,
@@ -36,5 +40,6 @@ private:
 
   TowerActionsMenuView &actionsMenu_;
   TowerUpgradeMenu &upgradeMenu_;
+  GameControlPanel &controlPanel_;
 };
 } // namespace engine

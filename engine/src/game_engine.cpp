@@ -21,6 +21,7 @@ int GameEngine::run() {
 
   LoadTestLevel(state_, &texture);
   GameState &game = state_.getGameState();
+  controlPanel_.updateSpeedDisplay(game.getGameSpeedMultiplier());
 
   towerViews_.reserve(game.getTowerSpots().size());
 
@@ -95,6 +96,9 @@ void GameEngine::handleInput() {
     return;
   }
 
+  if (controlPanel_.handleInput())
+    return;
+
   for (const auto &view : towerViews_) {
     if (view.handleInput())
       break;
@@ -113,6 +117,7 @@ void GameEngine::draw() const {
     view.draw();
 
   hud_.draw();
+  controlPanel_.draw();
   actionsMenu_.draw();
   upgradeMenu_.draw();
 }

@@ -1,4 +1,5 @@
 #include "engine/player_input_controller.h"
+#include "engine/game_control_panel.h"
 #include "engine/tower_actions_menu_view.h"
 #include "engine/tower_upgrade_menu.h"
 
@@ -9,9 +10,15 @@
 namespace engine {
 PlayerInputController::PlayerInputController(
     EngineState &engineState, GameHUD &gameHUD,
-    TowerActionsMenuView &actionsMenu, TowerUpgradeMenu &upgradeMenu) noexcept
+    TowerActionsMenuView &actionsMenu, TowerUpgradeMenu &upgradeMenu,
+    GameControlPanel &controlPanel) noexcept
     : engineState_(engineState), gameHUD_(gameHUD), actionsMenu_(actionsMenu),
-      upgradeMenu_(upgradeMenu) {}
+      upgradeMenu_(upgradeMenu), controlPanel_(controlPanel) {}
+
+void PlayerInputController::changeGameSpeed(double multiplier) {
+  engineState_.getGameState().setGameSpeedMultiplier(multiplier);
+  controlPanel_.updateSpeedDisplay(multiplier);
+}
 
 bool PlayerInputController::hasTower(uint32_t spotId) const {
   return engineState_.getGameState().getTowerSpot(spotId).hasTower();
