@@ -28,7 +28,7 @@ const char *FindEntityName(const hierarchy::HierarchyViewModel &viewModel,
 }
 } // namespace
 
-void DrawUnsigned(const char *label, unsigned int &value) {
+void DrawUnsigned(const char *label, uint32_t &value) {
     ImGui::TextWrapped("%s", label);
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::PushID(label);

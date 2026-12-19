@@ -31,7 +31,8 @@ class Entity {
 
     bsoncxx::document::value toBson() const;
 
-    static std::expected<std::unique_ptr<Entity>, error::EntityDeserializationError>
+    static std::expected<std::unique_ptr<Entity>,
+                         error::EntityDeserializationError>
     fromBsonAnytype(bsoncxx::document::view bson);
 
     template <class T>

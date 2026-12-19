@@ -3,9 +3,9 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
-#include <optional>
 
 #include "bsoncxx/document/value.hpp"
 #include "bsoncxx/document/view.hpp"
@@ -19,12 +19,12 @@ namespace entity {
 namespace subtype {
 
 class ImageData {
-  private:
+  public:
     // In format '.png'
     std::string extension;
     std::vector<uint8_t> bytes;
-  public:
-    ImageData(std::string extension, std::vector<uint8_t> bytes) 
+
+    ImageData(std::string extension, std::vector<uint8_t> bytes)
         : extension(std::move(extension)), bytes(std::move(bytes)) {}
 
     static std::expected<ImageData, error::EntityDeserializationError>
@@ -36,10 +36,9 @@ class Texture : public Entity {
     friend class Entity;
 
   public:
-    Texture(uint32_t id, std::string name,
-                    std::optional<ImageData> image)
-        : Entity(entity::EntityMetadata(id, EntityType::Texture,
-                                        std::move(name))),
+    Texture(uint32_t id, std::string name, std::optional<ImageData> image)
+        : Entity(
+              entity::EntityMetadata(id, EntityType::Texture, std::move(name))),
           image(image) {}
     Texture(uint32_t id) : Texture(id, "Texture", std::nullopt) {}
 
@@ -48,7 +47,8 @@ class Texture : public Entity {
   private:
     const std::optional<ImageData> image;
 
-    static std::expected<std::unique_ptr<Texture>, error::EntityDeserializationError>
+    static std::expected<std::unique_ptr<Texture>,
+                         error::EntityDeserializationError>
     fromMetaAndPropertiesBson(EntityMetadata meta,
                               bsoncxx::document::view bson);
     bsoncxx::document::value getPropertiesAsBson() const override;

@@ -53,14 +53,14 @@ void DrawProperties(entity::EntityProperties &properties,
     std::visit(
         [&viewModel, entityId, &pendingWaypointPathId](auto &value) {
             using T = std::decay_t<decltype(value)>;
-
-            if constexpr (std::is_same_v<T, std::monostate> ||
-                          std::is_same_v<T, entity::LevelProperties>) {
+            if constexpr (std::is_same_v<T, std::monostate>) {
                 ImGui::TextUnformatted("No editable properties.");
             } else if constexpr (std::is_same_v<
                                      T, entity::GameMapBackgroundProperties>) {
                 map_properties::DrawGameMapBackgroundProperties(value,
                                                                 viewModel);
+            } else if constexpr (std::is_same_v<T, entity::LevelProperties>) {
+                map_properties::DrawLevelProperties(value, viewModel);
             } else if constexpr (std::is_same_v<T, entity::GameMapProperties>) {
                 map_properties::DrawGameMapProperties(value, viewModel);
             } else if constexpr (std::is_same_v<T, entity::TextureProperties>) {

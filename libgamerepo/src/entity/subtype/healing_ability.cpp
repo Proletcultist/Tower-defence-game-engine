@@ -1,14 +1,14 @@
-#include <memory>
 #include <bit>
 #include <cstdint>
+#include <memory>
 
 #include "bsoncxx/builder/basic/document.hpp"
-#include "bsoncxx/types/bson_value/view.hpp"
 #include "bsoncxx/types/bson_value/value.hpp"
-#include "libgamerepo/entity/relationship.h"
-#include "libgamerepo/entity/type.h"
-#include "libgamerepo/entity/subtype/healing_ability.h"
+#include "bsoncxx/types/bson_value/view.hpp"
 #include "libgamerepo/bson_utils.h"
+#include "libgamerepo/entity/relationship.h"
+#include "libgamerepo/entity/subtype/healing_ability.h"
+#include "libgamerepo/entity/type.h"
 
 using namespace libgamerepo;
 
@@ -18,8 +18,7 @@ entity::subtype::HealingAbility::getPropertiesAsBson() const {
 
     bsoncxx::types::b_int32 HP{std::bit_cast<int32_t>(getHP())};
 
-    return bsoncxx::builder::basic::make_document(
-        kvp("HP", HP));
+    return bsoncxx::builder::basic::make_document(kvp("HP", HP));
 }
 
 std::expected<std::unique_ptr<entity::subtype::HealingAbility>,
@@ -37,5 +36,6 @@ entity::subtype::HealingAbility::fromMetaAndPropertiesBson(
     }
     uint32_t HP = *expected_HP;
 
-    return std::make_unique<HealingAbility>(HealingAbility(meta.getId(), meta.getName(), HP));
+    return std::make_unique<HealingAbility>(
+        HealingAbility(meta.getId(), meta.getName(), HP));
 }

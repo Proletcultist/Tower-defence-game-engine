@@ -11,9 +11,9 @@
 #include "libgamerepo/entity/deserialization_error.h"
 #include "libgamerepo/entity/entity.h"
 #include "libgamerepo/entity/relationship.h"
-#include "libgamerepo/entity/type.h"
 #include "libgamerepo/entity/subtype/effect.h"
 #include "libgamerepo/entity/subtype/effect_type.h"
+#include "libgamerepo/entity/type.h"
 
 namespace libgamerepo {
 namespace entity {
@@ -26,7 +26,8 @@ class SlownessEffect : public Effect {
     const double multiplier;
     const uint32_t slownessDuration; // msecs
 
-    static std::expected<std::unique_ptr<SlownessEffect>, error::EntityDeserializationError>
+    static std::expected<std::unique_ptr<SlownessEffect>,
+                         error::EntityDeserializationError>
     fromMetaAndPropertiesBson(EntityMetadata meta,
                               bsoncxx::document::view bson);
     bsoncxx::document::value getPropertiesAsBson() const override;
@@ -35,10 +36,11 @@ class SlownessEffect : public Effect {
     }
 
   public:
-    SlownessEffect(uint32_t id, std::string name,
-            double range, uint32_t duration, uint32_t rate,
-            double multiplier, uint32_t slownessDuration)
-        : Effect(id, EffectType::slowness, std::move(name), range, duration, rate),
+    SlownessEffect(uint32_t id, std::string name, double range,
+                   uint32_t duration, uint32_t rate, double multiplier,
+                   uint32_t slownessDuration)
+        : Effect(id, EffectType::slowness, std::move(name), range, duration,
+                 rate),
           multiplier(multiplier), slownessDuration(slownessDuration) {}
     SlownessEffect(uint32_t id)
         : SlownessEffect(id, "SlownessEffect", 0, 0, 0, 0, 0) {}

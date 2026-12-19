@@ -29,7 +29,8 @@ struct HierarchySelection {
 
 class HierarchyViewModel {
   public:
-    HierarchyViewModel();
+    HierarchyViewModel(std::vector<HierarchyItem> entities,
+                       EntityId nextEntityId);
 
     EntityId Add(entity::EntityType type);
 
@@ -55,6 +56,12 @@ class HierarchyViewModel {
     const HierarchyItem *FindEntity(EntityId entityId) const;
 
     const LevelNode *GetOpenLevelRoot() const;
+
+    const std::map<entity::EntityType, std::vector<HierarchyItem>> &
+    getProjectEntities() const {
+        return projectEntities_;
+    }
+    EntityId getNextId() const { return nextEntityId_; }
 
   private:
     std::map<entity::EntityType, std::vector<HierarchyItem>> projectEntities_;

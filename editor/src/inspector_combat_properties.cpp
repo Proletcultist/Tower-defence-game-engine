@@ -27,9 +27,6 @@ void DrawEnemyWaveProperties(entity::EnemyWaveProperties &properties,
                                      viewModel);
 
     widgets::DrawUnsigned("Duration", properties.duration);
-
-    widgets::DrawEntityReference("Next wave", properties.nextWave,
-                                 entity::EntityType::EnemyWave, viewModel);
 }
 
 void DrawEnemyWaveOnPathProperties(
@@ -53,7 +50,7 @@ void DrawTowerTypeProperties(entity::TowerTypeProperties &properties,
                                  entity::EntityType::DamageType, viewModel);
 
     widgets::DrawDouble("Attack range", properties.attackRange);
-    widgets::DrawInt("Cooldown", properties.cooldown);
+    widgets::DrawUnsigned("Cooldown", properties.cooldown);
     widgets::DrawUnsigned("Sell price", properties.sellPrice);
 
     widgets::DrawEntityReferencePairs("Promotions", properties.promotions,
@@ -162,17 +159,30 @@ void DrawEffectProperties(entity::EffectProperties &properties) {
 
             if constexpr (std::is_same_v<T,
                                          entity::PoisoningEffectProperties>) {
+                widgets::DrawDouble("Range", value.range);
+                widgets::DrawUnsigned("Duration", value.duration);
+                widgets::DrawUnsigned("Rate", value.rate);
+
                 widgets::DrawUnsigned("Damage", value.damage);
                 widgets::DrawUnsigned("Poisoning duration",
                                       value.poisoningDuration);
-                widgets::DrawDouble("Poisoning rate", value.poisoningRate);
+                widgets::DrawUnsigned("Poisoning rate", value.poisoningRate);
             } else if constexpr (std::is_same_v<
                                      T, entity::DamageEffectProperties>) {
+                widgets::DrawDouble("Range", value.range);
+                widgets::DrawUnsigned("Duration", value.duration);
+                widgets::DrawUnsigned("Rate", value.rate);
+
                 widgets::DrawUnsigned("Damage", value.damage);
             } else if constexpr (std::is_same_v<
                                      T, entity::SlownessEffectProperties>) {
-                widgets::DrawDouble("Multiplier", value.multiplier);
+                widgets::DrawDouble("Range", value.range);
                 widgets::DrawUnsigned("Duration", value.duration);
+                widgets::DrawUnsigned("Rate", value.rate);
+
+                widgets::DrawDouble("Multiplier", value.multiplier);
+                widgets::DrawUnsigned("Slowness duration",
+                                      value.slownessDuration);
             }
         },
         properties);

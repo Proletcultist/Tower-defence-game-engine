@@ -37,8 +37,7 @@ entity::EntityIndexEntry::fromBson(bsoncxx::document::view bson) {
     if (!expected_f_relationships) {
         return std::unexpected(std::move(expected_f_relationships).error());
     }
-    std::set<AnyRelationship> forward_relationships =
-        *expected_f_relationships;
+    std::set<AnyRelationship> forward_relationships = *expected_f_relationships;
 
     return EntityIndexEntry(metadata, forward_relationships);
 }

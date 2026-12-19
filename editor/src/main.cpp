@@ -1,3 +1,4 @@
+#include "ImGuiFileDialog.h"
 #include "imgui.h"
 #include "raylib.h"
 #include "rlImGui.h"
@@ -7,7 +8,11 @@
 #include "editor/inspector_panel.h"
 #include "editor/map_view.h"
 #include "editor/menu_bar.h"
+#include "editor/repository_mapping.h"
+#include "libgamerepo/repository/repository.h"
 
+#include <filesystem>
+#include <iostream>
 #include <optional>
 #include <variant>
 
@@ -25,8 +30,6 @@ int main() {
     SetTargetFPS(144);
     rlImGuiSetup(true);
 
-    bool exitRequested = false;
-
     menu::Theme currentTheme = menu::Theme::Dark;
     menu::ApplyTheme(currentTheme);
 
@@ -34,16 +37,17 @@ int main() {
     ImGui::GetIO().FontGlobalScale = fontScale;
     ImGui::GetStyle().ScaleAllSizes(fontScale);
 
-    hierarchy::HierarchyViewModel hierarchyViewModel;
+    std::optional<hierarchy::HierarchyViewModel> hierarchyViewModel =
+        std::nullopt;
     std::optional<entity::EntityId> pendingWaypointPathId;
 
-    while (!WindowShouldClose() && !exitRequested) {
+    ImGuiFileDialog menuFileDialog;
+
+    while (!WindowShouldClose()) {
         BeginDrawing();
         ClearBackground(DARKGRAY);
 
         rlImGuiBegin();
-
-        exitRequested = menu::DrawMenuBar(currentTheme, fontScale);
 
         ImGui::SetNextWindowPos(ImVec2(0.0f, 20.0f));
         ImGui::SetNextWindowSize(
@@ -65,52 +69,154 @@ int main() {
 
         const float panelHeight = availableSize.y;
 
-        hierarchy::DrawHierarchyPanel(hierarchyWidth, panelHeight,
-                                      hierarchyViewModel);
-
-        ImGui::SameLine(0.0f, spacing);
-
-        const std::vector<std::pair<double, double>> *selectedWaypoints =
-            nullptr;
-
-        const auto &selection = hierarchyViewModel.GetSelected();
-
-        if (selection) {
-            hierarchy::HierarchyItem *selectedEntity =
-                hierarchyViewModel.FindEntity(selection->entityId);
-
-            if (selectedEntity != nullptr) {
-                if (const auto *path = std::get_if<entity::EnemyPathProperties>(
-                        &selectedEntity->properties)) {
-                    selectedWaypoints = &path->waypoints;
-                }
+        bool exitRequested = false;
+        switch (menu::DrawMenuBar(currentTheme, fontScale)) {
+        case menu::MenuBarAction::NONE: {
+            break;
+        }
+        case menu::MenuBarAction::EXIT: {
+            exitRequested = true;
+            break;
+        }
+        case menu::MenuBarAction::NEW: {
+            if (!menuFileDialog.isOpened()) {
+                IGFD::FileDialogConfig config;
+                config.path = ".";
+                menuFileDialog.openDialog("ChooseNewProjectDir",
+                                          "Choose Project Directory", NULL,
+                                          config);
             }
+            break;
+        }
+        case menu::MenuBarAction::OPEN: {
+            if (!menuFileDialog.isOpened()) {
+                IGFD::FileDialogConfig config;
+                config.path = ".";
+                menuFileDialog.openDialog("ChooseOpenProjectDir",
+                                          "Choose Project Directory", NULL,
+                                          config);
+            }
+            break;
+        }
+        case menu::MenuBarAction::SAVE: {
+            if (!menuFileDialog.isOpened() && hierarchyViewModel) {
+                IGFD::FileDialogConfig config;
+                config.path = ".";
+                menuFileDialog.openDialog("ChooseSaveProjectDir",
+                                          "Choose Project Directory", NULL,
+                                          config);
+            }
+            break;
+        }
+        }
+        if (exitRequested) {
+            break;
         }
 
-        const std::optional<Vector2> clickedPosition =
-            map_view::DrawMapView(mapWidth, panelHeight, selectedWaypoints,
-                                  pendingWaypointPathId.has_value());
+        if (menuFileDialog.display("ChooseNewProjectDir")) {
+            if (menuFileDialog.isOk()) {
+                std::string filePath = menuFileDialog.getCurrentPath();
+                std::filesystem::path root_path(filePath);
 
-        ImGui::SameLine(0.0f, spacing);
+                auto expected_repo =
+                    libgamerepo::repository::GameRepository::create(root_path);
 
-        inspector::DrawInspectorPanel(inspectorWidth, panelHeight,
-                                      hierarchyViewModel,
-                                      pendingWaypointPathId);
-
-        if (clickedPosition && pendingWaypointPathId) {
-            hierarchy::HierarchyItem *pathEntity =
-                hierarchyViewModel.FindEntity(*pendingWaypointPathId);
-
-            if (pathEntity != nullptr) {
-                if (auto *path = std::get_if<entity::EnemyPathProperties>(
-                        &pathEntity->properties)) {
-                    path->waypoints.emplace_back(
-                        static_cast<double>(clickedPosition->x),
-                        static_cast<double>(clickedPosition->y));
+                if (!expected_repo) {
+                    // TODO: User frienly error output
+                    std::cout << "FAIL" << std::endl;
+                } else {
+                    hierarchyViewModel =
+                        repository_mapping::repoToHierarchy(*expected_repo);
                 }
             }
 
-            pendingWaypointPathId.reset();
+            // close
+            menuFileDialog.close();
+        } else if (menuFileDialog.display("ChooseOpenProjectDir")) {
+            if (menuFileDialog.isOk()) {
+                std::string filePath = menuFileDialog.getCurrentPath();
+                std::filesystem::path root_path(filePath);
+
+                auto expected_repo =
+                    libgamerepo::repository::GameRepository::read(root_path);
+
+                if (!expected_repo) {
+                    // TODO: User frienly error output
+                    std::cout << "FAIL" << std::endl;
+                } else {
+                    hierarchyViewModel =
+                        repository_mapping::repoToHierarchy(*expected_repo);
+                }
+            }
+
+            // close
+            menuFileDialog.close();
+        } else if (menuFileDialog.display("ChooseSaveProjectDir")) {
+            if (menuFileDialog.isOk() && hierarchyViewModel) {
+                std::string filePath = menuFileDialog.getCurrentPath();
+                std::filesystem::path root_path(filePath);
+
+                auto expected_write =
+                    repository_mapping::hierarchyToRepo(*hierarchyViewModel)
+                        .write(root_path);
+                if (!expected_write) {
+                    // TODO: User frienly error output
+                    std::cout << "FAIL" << std::endl;
+                }
+            }
+
+            // close
+            menuFileDialog.close();
+        }
+
+        if (hierarchyViewModel) {
+            hierarchy::DrawHierarchyPanel(hierarchyWidth, panelHeight,
+                                          *hierarchyViewModel);
+
+            ImGui::SameLine(0.0f, spacing);
+
+            const std::vector<std::pair<double, double>> *selectedWaypoints =
+                nullptr;
+
+            const auto &selection = hierarchyViewModel->GetSelected();
+
+            if (selection) {
+                hierarchy::HierarchyItem *selectedEntity =
+                    hierarchyViewModel->FindEntity(selection->entityId);
+
+                if (selectedEntity != nullptr) {
+                    if (const auto *path =
+                            std::get_if<entity::EnemyPathProperties>(
+                                &selectedEntity->properties)) {
+                        selectedWaypoints = &path->waypoints;
+                    }
+                }
+            }
+            const std::optional<Vector2> clickedPosition =
+                map_view::DrawMapView(mapWidth, panelHeight, selectedWaypoints,
+                                      pendingWaypointPathId.has_value());
+
+            ImGui::SameLine(0.0f, spacing);
+
+            inspector::DrawInspectorPanel(inspectorWidth, panelHeight,
+                                          *hierarchyViewModel,
+                                          pendingWaypointPathId);
+
+            if (clickedPosition && pendingWaypointPathId) {
+                hierarchy::HierarchyItem *pathEntity =
+                    hierarchyViewModel->FindEntity(*pendingWaypointPathId);
+
+                if (pathEntity != nullptr) {
+                    if (auto *path = std::get_if<entity::EnemyPathProperties>(
+                            &pathEntity->properties)) {
+                        path->waypoints.emplace_back(
+                            static_cast<double>(clickedPosition->x),
+                            static_cast<double>(clickedPosition->y));
+                    }
+                }
+
+                pendingWaypointPathId.reset();
+            }
         }
 
         ImGui::End();

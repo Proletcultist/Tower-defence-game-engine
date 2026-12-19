@@ -1,8 +1,8 @@
 #pragma once
 
+#include "libgamerepo/entity/type.h"
 #include <cstdint>
 #include <optional>
-#include "libgamerepo/entity/type.h"
 
 namespace libgamerepo {
 namespace entity {
@@ -17,18 +17,18 @@ class AbilityType {
     AbilityType(Value value) : value(value) {}
 
     operator Value() const { return value; }
-    EntityType asEntityType() const { 
+    EntityType asEntityType() const {
         switch (value) {
-            case AbilityType::healing:
-                return EntityType::HealingAbility;
-            case AbilityType::damage:
-                return EntityType::DamageAbility;
+        case AbilityType::healing:
+            return EntityType::HealingAbility;
+        case AbilityType::damage:
+            return EntityType::DamageAbility;
         }
     }
 
   private:
     const Value value;
 };
-}
-}
-}
+} // namespace subtype
+} // namespace entity
+} // namespace libgamerepo

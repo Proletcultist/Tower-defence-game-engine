@@ -12,9 +12,10 @@ class WrongEntityRelationKindValue;
 class FieldDeserializationError;
 class UnexpectedEntityType;
 class WrongDamageKindValue;
-using EntityDeserializationError = std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
-                     FieldDeserializationError, UnexpectedEntityType,
-                     WrongEntityRelationKindValue, WrongDamageKindValue>;
-}
-}
-}
+using EntityDeserializationError =
+    std::variant<MissingField, WrongBsonValueType, WrongEntityTypeValue,
+                 FieldDeserializationError, UnexpectedEntityType,
+                 WrongEntityRelationKindValue, WrongDamageKindValue>;
+} // namespace error
+} // namespace entity
+} // namespace libgamerepo

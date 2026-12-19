@@ -25,11 +25,13 @@ entity::subtype::SlownessEffect::getPropertiesAsBson() const {
     bsoncxx::types::b_int32 rate{std::bit_cast<int32_t>(getRate())};
 
     bsoncxx::types::b_double multiplier{getMultiplier()};
-    bsoncxx::types::b_int32 slowness_duration{std::bit_cast<int32_t>(getSlownessDuration())};
+    bsoncxx::types::b_int32 slowness_duration{
+        std::bit_cast<int32_t>(getSlownessDuration())};
 
     return bsoncxx::builder::basic::make_document(
         kvp("range", range), kvp("duration", duration), kvp("rate", rate),
-        kvp("multiplier", multiplier), kvp("slowness_duration", slowness_duration));
+        kvp("multiplier", multiplier),
+        kvp("slowness_duration", slowness_duration));
 }
 
 std::expected<std::unique_ptr<entity::subtype::SlownessEffect>,
@@ -78,14 +80,14 @@ entity::subtype::SlownessEffect::fromMetaAndPropertiesBson(
         bsonutils::getBsonFieldValue(bson, "slowness_duration")
             .and_then(bsonutils::getBsonValueAsBsonI32)
             .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
-            .transform_error(bsonutils::addFieldNameContext("slowness_duration"));
+            .transform_error(
+                bsonutils::addFieldNameContext("slowness_duration"));
     if (!expected_slowness_duration) {
         return std::unexpected(std::move(expected_slowness_duration).error());
     }
     uint32_t slowness_duration = *expected_slowness_duration;
 
-    return std::make_unique<SlownessEffect>(subtype::SlownessEffect(
-                meta.getId(), std::move(meta.getName()),
-                range, duration, rate,
-                multiplier, slowness_duration));
+    return std::make_unique<SlownessEffect>(
+        subtype::SlownessEffect(meta.getId(), std::move(meta.getName()), range,
+                                duration, rate, multiplier, slowness_duration));
 }

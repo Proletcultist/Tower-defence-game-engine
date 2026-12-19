@@ -4,6 +4,7 @@
 
 #include "imgui.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -11,7 +12,7 @@
 namespace inspector::map_properties {
 namespace {
 void DrawTiles(std::vector<std::vector<std::optional<entity::EntityId>>> &tiles,
-               unsigned int height, unsigned int width,
+               uint32_t height, uint32_t width,
                const hierarchy::HierarchyViewModel &viewModel) {
     tiles.resize(height);
 
@@ -73,7 +74,22 @@ void DrawGameMapProperties(entity::GameMapProperties &properties,
 }
 
 void DrawTextureProperties(entity::TextureProperties &properties) {
-    widgets::DrawTextInput("Image path", properties.imagePath);
+    // TODO: draw a button for choosing a file
+    // widgets::DrawTextInput("Image path", properties.imagePath);
+}
+
+void DrawLevelProperties(entity::LevelProperties &properties,
+                         const hierarchy::HierarchyViewModel &viewModel) {
+    widgets::DrawUnsigned("InitialPlayerHPs", properties.initialPlayerHPs);
+
+    widgets::DrawEntityReference("GameMap", properties.gameMap,
+                                 entity::EntityType::GameMap, viewModel);
+
+    widgets::DrawEntityReferenceList("Abilities", properties.abilities,
+                                     entity::EntityType::Ability, viewModel);
+
+    widgets::DrawEntityReferenceList("Waves", properties.waves,
+                                     entity::EntityType::EnemyWave, viewModel);
 }
 
 void DrawEnemyPathProperties(

@@ -14,25 +14,31 @@ void ApplyTheme(Theme theme) {
     }
 }
 
-bool DrawMenuBar(Theme &currentTheme, float &fontScale) {
-    bool exitRequested = false;
+MenuBarAction DrawMenuBar(Theme &currentTheme, float &fontScale) {
+    MenuBarAction ret = MenuBarAction::NONE;
 
     if (!ImGui::BeginMainMenuBar()) {
-        return false;
+        return ret;
     }
 
     const float verticalOffset = 2.5f * fontScale;
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() - verticalOffset);
 
     if (ImGui::BeginMenu("File")) {
-        ImGui::MenuItem("New");
-        ImGui::MenuItem("Open", "Ctrl+O");
-        ImGui::MenuItem("Save", "Ctrl+S");
+        if (ImGui::MenuItem("New")) {
+            ret = MenuBarAction::NEW;
+        }
+        if (ImGui::MenuItem("Open", "Ctrl+O")) {
+            ret = MenuBarAction::OPEN;
+        }
+        if (ImGui::MenuItem("Save", "Ctrl+S")) {
+            ret = MenuBarAction::SAVE;
+        }
 
         ImGui::Separator();
 
         if (ImGui::MenuItem("Exit")) {
-            exitRequested = true;
+            ret = MenuBarAction::EXIT;
         }
 
         ImGui::EndMenu();
@@ -140,6 +146,6 @@ bool DrawMenuBar(Theme &currentTheme, float &fontScale) {
 
     ImGui::EndMainMenuBar();
 
-    return exitRequested;
+    return ret;
 }
 } // namespace menu

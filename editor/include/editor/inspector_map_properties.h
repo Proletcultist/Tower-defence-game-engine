@@ -15,6 +15,9 @@ void DrawGameMapProperties(entity::GameMapProperties &properties,
 
 void DrawTextureProperties(entity::TextureProperties &properties);
 
+void DrawLevelProperties(entity::LevelProperties &properties,
+                         const hierarchy::HierarchyViewModel &viewModel);
+
 void DrawEnemyPathProperties(
     entity::EnemyPathProperties &properties, entity::EntityId pathId,
     std::optional<entity::EntityId> &pendingWaypointPathId);

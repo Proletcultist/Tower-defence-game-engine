@@ -11,9 +11,9 @@
 #include "libgamerepo/entity/deserialization_error.h"
 #include "libgamerepo/entity/entity.h"
 #include "libgamerepo/entity/relationship.h"
-#include "libgamerepo/entity/type.h"
 #include "libgamerepo/entity/subtype/effect.h"
 #include "libgamerepo/entity/subtype/effect_type.h"
+#include "libgamerepo/entity/type.h"
 
 namespace libgamerepo {
 namespace entity {
@@ -25,7 +25,8 @@ class DamageEffect : public Effect {
   private:
     const uint32_t damage;
 
-    static std::expected<std::unique_ptr<DamageEffect>, error::EntityDeserializationError>
+    static std::expected<std::unique_ptr<DamageEffect>,
+                         error::EntityDeserializationError>
     fromMetaAndPropertiesBson(EntityMetadata meta,
                               bsoncxx::document::view bson);
     bsoncxx::document::value getPropertiesAsBson() const override;
@@ -34,13 +35,12 @@ class DamageEffect : public Effect {
     }
 
   public:
-    DamageEffect(uint32_t id, std::string name,
-            double range, uint32_t duration, uint32_t rate,
-            uint32_t damage)
-        : Effect(id, EffectType::damage, std::move(name), range, duration, rate),
+    DamageEffect(uint32_t id, std::string name, double range, uint32_t duration,
+                 uint32_t rate, uint32_t damage)
+        : Effect(id, EffectType::damage, std::move(name), range, duration,
+                 rate),
           damage(damage) {}
-    DamageEffect(uint32_t id)
-        : DamageEffect(id, "DamageEffect", 0, 0, 0, 0) {}
+    DamageEffect(uint32_t id) : DamageEffect(id, "DamageEffect", 0, 0, 0, 0) {}
 
     uint32_t getDamage() const { return damage; }
 };

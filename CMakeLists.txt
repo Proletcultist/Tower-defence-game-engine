@@ -18,10 +18,13 @@ CPMAddPackage(
     URI "https://github.com/ocornut/imgui.git#v1.92.7"
     PATCHES "patches/imgui-Add-CMakeLists.txt.patch"
 )
+# Alias the imgui librarym so imgui file dialog find it
+add_library(imgui::imgui ALIAS imgui)
 CPMAddPackage(
     URI "https://github.com/raylib-extras/rlImGui.git#Raylib_6_0"
     PATCHES "patches/rlimgui-Add-CMakeLists.txt.patch"
 )
+CPMAddPackage("https://github.com/aiekick/ImGuiFileDialog.git#badc2befb4083cdc3db335d7c9f2408dc25aeb03")
 
 # We need a bsoncxx library from this
 CPMAddPackage("https://github.com/mongodb/mongo-cxx-driver.git#r4.6.2")

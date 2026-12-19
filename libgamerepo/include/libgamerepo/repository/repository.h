@@ -31,7 +31,8 @@ class GameRepository {
     uint32_t next_id;
 
   public:
-    GameRepository(std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer, uint32_t next_id)
+    GameRepository(std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer,
+                   uint32_t next_id)
         : buffer(std::move(buffer)), next_id(next_id) {}
 
     static std::expected<GameRepository, error::GameRepositoryReadingError>
@@ -42,7 +43,10 @@ class GameRepository {
     std::expected<void, error::FilesystemError>
     write(std::filesystem::path root_path) const;
 
-    const std::map<uint32_t, std::unique_ptr<entity::Entity>> &getEntities() const { return buffer; }
+    const std::map<uint32_t, std::unique_ptr<entity::Entity>> &
+    getEntities() const {
+        return buffer;
+    }
     uint32_t getNextId() const { return next_id; }
 
     template <class T>
@@ -61,8 +65,7 @@ class GameRepository {
 
     template <class T>
         requires std::derived_from<T, entity::Entity>
-    std::expected<void, error::NoSuchEntity>
-    writeEntity(const T &entity) {
+    std::expected<void, error::NoSuchEntity> writeEntity(const T &entity) {
         uint32_t id = entity.getMetadata().getId();
 
         if (!buffer.contains(id)) {
