@@ -119,6 +119,7 @@ void GameEngine::update(float deltaTime) {
         const float step = std::min(deltaTime, 1.0f / 60);
 
         combat_.processAttacks(step);
+        combat_.updateEffects(step);
         movement_.moveEnemies(step);
         movement_.moveProjectiles(step);
         combat_.processProjectilesCollision(step);

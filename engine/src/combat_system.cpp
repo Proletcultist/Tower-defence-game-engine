@@ -30,6 +30,51 @@ void CombatSystem::applyDamage(Enemy &enemy, double damage) {
         rewardPlayer(enemy);
 }
 
+void CombatSystem::applyLastingEffects(Enemy &enemy, const DamageType &type) {
+    if (checkEnemyDeath(enemy))
+        return;
+
+    auto &active = enemy.state.activeEffects;
+    const auto &multipliers = enemy.getType().effectMultipliers;
+
+    for (const auto *effect : type.effects) {
+        const auto m = multipliers.find(effect);
+
+        if (m != multipliers.end() && m->second <= 0)
+            continue;
+
+        EffectInstance instance;
+        instance.effect = effect;
+
+        if (const auto *poison = dynamic_cast<const Poisoning *>(effect)) {
+            if (!poison->poisoningRate || !poison->poisoningDuration)
+                continue;
+
+            // secs -> msecs
+            instance.remainingTime = poison->poisoningDuration / 1000.0;
+            instance.tickTimer = poison->poisoningRate / 1000.0;
+        } else if (const auto *slow = dynamic_cast<const Slowness *>(effect)) {
+            if (!slow->slownessDuration)
+                continue;
+
+            // same here
+            instance.remainingTime = slow->slownessDuration / 1000.0;
+        } else {
+            continue;
+        }
+
+        auto it = std::find_if(active.begin(), active.end(),
+                               [effect](const EffectInstance &instance) {
+                                   return instance.effect == effect;
+                               });
+
+        if (it == active.end())
+            active.push_back(instance);
+        else
+            it->remainingTime = instance.remainingTime;
+    }
+}
+
 void CombatSystem::processAttacks(double deltaTime) {
     auto &enemies = game_.getEnemies();
 
@@ -70,6 +115,7 @@ void CombatSystem::processAttacks(double deltaTime) {
 
         if (tower->damageType->kind == DamageKind::InstantReach) {
             applyDamage(*target, damage);
+            applyLastingEffects(*target, *tower->damageType);
         } else {
             std::unique_ptr<Projectile> projectile;
 
@@ -90,6 +136,7 @@ void CombatSystem::processAttacks(double deltaTime) {
             projectile->y = spot.getY();
             projectile->targetId = target->id;
             projectile->damage = damage;
+            projectile->damageType = tower->damageType;
 
             game_.getProjectiles().push_back(std::move(projectile));
         }
@@ -126,8 +173,12 @@ void CombatSystem::processProjectilesCollision(double deltaTime) {
                          std::hypot(target->state.x - projectile.x,
                                     target->state.y - projectile.y) <= 15.0;
 
-        if (hit)
+        if (hit) {
             applyDamage(*target, projectile.damage);
+
+            if (projectile.damageType)
+                applyLastingEffects(*target, *projectile.damageType);
+        }
 
         if (hit || target == enemies.end() ||
             (projectile.x == targetX && projectile.y == targetY)) {
@@ -135,6 +186,59 @@ void CombatSystem::processProjectilesCollision(double deltaTime) {
         } else {
             it++;
         }
+    }
+
+    enemies.erase(std::remove_if(enemies.begin(), enemies.end(),
+                                 [this](const Enemy &enemy) {
+                                     return checkEnemyDeath(enemy);
+                                 }),
+                  enemies.end());
+}
+
+void CombatSystem::updateEffects(double deltaTime) {
+    if (deltaTime <= 0)
+        return;
+
+    constexpr double eps = 1e-9;
+    auto &enemies = game_.getEnemies();
+
+    for (auto &enemy : enemies) {
+        auto &active = enemy.state.activeEffects;
+        const auto &multipliers = enemy.getType().effectMultipliers;
+
+        double speedFactor = 1.0;
+
+        for (auto it = active.begin(); it != active.end();) {
+            const double dt = std::min(deltaTime, it->remainingTime);
+            const auto m = multipliers.find(it->effect);
+            const double k = m == multipliers.end() ? 1.0 : m->second;
+
+            if (const auto *poison =
+                    dynamic_cast<const Poisoning *>(it->effect)) {
+                it->tickTimer -= dt;
+
+                while (poison->poisoningRate && it->tickTimer <= eps &&
+                       !checkEnemyDeath(enemy)) {
+                    applyDamage(enemy, poison->damage * k);
+                    it->tickTimer += poison->poisoningRate / 1000.0;
+                }
+            } else if (const auto *slow =
+                           dynamic_cast<const Slowness *>(it->effect)) {
+                const double slowdown =
+                    std::clamp((1.0 - slow->multiplier) * k, 0.0, 1.0);
+                speedFactor =
+                    std::min(speedFactor, 1.0 - slowdown * dt / deltaTime);
+            }
+
+            it->remainingTime -= dt;
+
+            if (it->remainingTime <= eps)
+                it = active.erase(it);
+            else
+                it++;
+        }
+
+        enemy.speed = enemy.getType().speed * speedFactor;
     }
 
     enemies.erase(std::remove_if(enemies.begin(), enemies.end(),

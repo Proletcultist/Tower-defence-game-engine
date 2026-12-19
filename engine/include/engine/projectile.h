@@ -7,6 +7,8 @@
 #include "engine/enemy.h"
 
 namespace engine {
+struct DamageType;
+
 struct Projectile {
     virtual ~Projectile() = default;
 
@@ -17,6 +19,8 @@ struct Projectile {
     double speed = 0.0;
     double damage = 0.0;
     uint32_t targetId = 0;
+
+    const DamageType *damageType = nullptr;
 };
 
 struct RegularProjectile : Projectile {

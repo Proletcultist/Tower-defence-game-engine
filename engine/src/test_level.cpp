@@ -37,25 +37,42 @@ const EnemyWave &GetFirstTestWave() {
 void LoadTestLevel(EngineState &state, const Texture *texture) {
     static const Damage hit = [] {
         Damage damage;
-        damage.damage = 10;
+        damage.damage = 3;
         return damage;
     }();
 
-    static const DamageType attack{nullptr, {&hit}, DamageKind::InstantReach};
+    static const Poisoning poison = [] {
+        Poisoning effect;
+        effect.damage = 2;
+        effect.poisoningDuration = 3000;
+        effect.poisoningRate = 500;
+        return effect;
+    }();
+
+    static const Slowness slow = [] {
+        Slowness effect;
+        effect.multiplier = 0.3;
+        effect.slownessDuration = 2000;
+        return effect;
+    }();
+
+    static const DamageType attack{
+        nullptr, {&hit, &poison}, DamageKind::InstantReach};
 
     static const DamageType homing{
-        nullptr, {&hit}, DamageKind::HomingProjectile};
+        nullptr, {&hit, &poison, &slow}, DamageKind::HomingProjectile};
+
+    static const DamageType shell{
+        nullptr, {&hit, &slow}, DamageKind::Projectile};
 
     static TowerType sniper{nullptr, &homing, 250.0, 3, 90, {}};
+
     sniper.texture = texture;
 
     static const TowerType archer{nullptr, &attack, 120.0,
                                   1,       25,      {{120, &sniper}}};
 
-    static const DamageType shell{nullptr, {&hit}, DamageKind::Projectile};
-
     static const TowerType cannon{nullptr, &shell, 100.0, 2, 40, {}};
-
     const std::vector<TowerOption> buildable{{50, &archer}, {80, &cannon}};
 
     GameState &gameState = state.getGameState();
