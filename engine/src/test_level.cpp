@@ -43,13 +43,18 @@ void LoadTestLevel(EngineState &state, const Texture *texture) {
 
     static const DamageType attack{nullptr, {&hit}, DamageKind::InstantReach};
 
-    static TowerType sniper{nullptr, &attack, 250.0, 3, 90, {}};
+    static const DamageType homing{
+        nullptr, {&hit}, DamageKind::HomingProjectile};
+
+    static TowerType sniper{nullptr, &homing, 250.0, 3, 90, {}};
     sniper.texture = texture;
 
     static const TowerType archer{nullptr, &attack, 120.0,
                                   1,       25,      {{120, &sniper}}};
 
-    static const TowerType cannon{nullptr, &attack, 100.0, 2, 40, {}};
+    static const DamageType shell{nullptr, {&hit}, DamageKind::Projectile};
+
+    static const TowerType cannon{nullptr, &shell, 100.0, 2, 40, {}};
 
     const std::vector<TowerOption> buildable{{50, &archer}, {80, &cannon}};
 

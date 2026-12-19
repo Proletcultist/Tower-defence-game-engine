@@ -8,6 +8,7 @@ class CombatSystem {
     explicit CombatSystem(GameState &game) : game_(game) {}
 
     void processAttacks(double deltaTime);
+    void processProjectilesCollision(double deltaTime);
     void applyDamage(Enemy &enemy, double damage);
     bool checkEnemyDeath(const Enemy &enemy) const;
     void rewardPlayer(const Enemy &enemy);

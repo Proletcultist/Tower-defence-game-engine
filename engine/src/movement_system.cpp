@@ -69,8 +69,8 @@ void MovementSystem::moveProjectiles(double deltaTime) {
             projectile->x = targetX;
             projectile->y = targetY;
         } else if (step > 0) {
-            projectile->x = dx * step / distance;
-            projectile->y = dy * step / distance;
+            projectile->x += dx * step / distance;
+            projectile->y += dy * step / distance;
         }
     }
 }

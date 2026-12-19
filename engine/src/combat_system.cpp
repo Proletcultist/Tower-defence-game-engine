@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <memory>
+#include <utility>
 
 namespace engine {
 bool CombatSystem::checkEnemyDeath(const Enemy &enemy) const {
@@ -34,8 +36,7 @@ void CombatSystem::processAttacks(double deltaTime) {
     for (const auto &spot : game_.getTowerSpots()) {
         const auto *tower = spot.getTowerType();
 
-        if (!tower || !tower->damageType ||
-            tower->damageType->kind != DamageKind::InstantReach)
+        if (!tower || !tower->damageType)
             continue;
 
         auto &active = game_.getTowerSpot(spot.getId());
@@ -67,8 +68,73 @@ void CombatSystem::processAttacks(double deltaTime) {
             }
         }
 
-        applyDamage(*target, damage);
+        if (tower->damageType->kind == DamageKind::InstantReach) {
+            applyDamage(*target, damage);
+        } else {
+            std::unique_ptr<Projectile> projectile;
+
+            if (tower->damageType->kind == DamageKind::HomingProjectile) {
+                projectile = std::make_unique<HomingProjectile>(enemies);
+                projectile->speed = 350.0;
+            } else {
+                auto regular = std::make_unique<RegularProjectile>();
+
+                regular->targetX = target->state.x;
+                regular->targetY = target->state.y;
+                regular->speed = 1200.0;
+
+                projectile = std::move(regular);
+            }
+
+            projectile->x = spot.getX();
+            projectile->y = spot.getY();
+            projectile->targetId = target->id;
+            projectile->damage = damage;
+
+            game_.getProjectiles().push_back(std::move(projectile));
+        }
+
         active.setCooldownTimer(tower->cooldown);
+    }
+
+    enemies.erase(std::remove_if(enemies.begin(), enemies.end(),
+                                 [this](const Enemy &enemy) {
+                                     return checkEnemyDeath(enemy);
+                                 }),
+                  enemies.end());
+}
+
+void CombatSystem::processProjectilesCollision(double deltaTime) {
+    if (deltaTime <= 0)
+        return;
+
+    auto &projectiles = game_.getProjectiles();
+    auto &enemies = game_.getEnemies();
+
+    for (auto it = projectiles.begin(); it != projectiles.end();) {
+        const auto &projectile = **it;
+
+        auto target = std::find_if(enemies.begin(), enemies.end(),
+                                   [&](const Enemy &enemy) {
+                                       return enemy.id == projectile.targetId &&
+                                              !checkEnemyDeath(enemy);
+                                   });
+
+        const auto [targetX, targetY] = projectile.getTarget();
+
+        const bool hit = target != enemies.end() &&
+                         std::hypot(target->state.x - projectile.x,
+                                    target->state.y - projectile.y) <= 15.0;
+
+        if (hit)
+            applyDamage(*target, projectile.damage);
+
+        if (hit || target == enemies.end() ||
+            (projectile.x == targetX && projectile.y == targetY)) {
+            it = projectiles.erase(it);
+        } else {
+            it++;
+        }
     }
 
     enemies.erase(std::remove_if(enemies.begin(), enemies.end(),

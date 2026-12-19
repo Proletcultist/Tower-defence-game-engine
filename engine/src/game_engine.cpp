@@ -121,6 +121,7 @@ void GameEngine::update(float deltaTime) {
         combat_.processAttacks(step);
         movement_.moveEnemies(step);
         movement_.moveProjectiles(step);
+        combat_.processProjectilesCollision(step);
         waves_.updateSpawns(step);
 
         deltaTime -= step;
@@ -172,6 +173,11 @@ void GameEngine::draw() const {
 
     for (const auto &view : towerViews_)
         view.draw();
+
+    for (const auto &projectile : game.getProjectiles()) {
+        DrawCircle(static_cast<int>(projectile->x),
+                   static_cast<int>(projectile->y), 5.0f, ORANGE);
+    }
 
     hud_.draw();
     controlPanel_.draw();
