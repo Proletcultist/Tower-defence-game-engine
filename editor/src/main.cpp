@@ -30,10 +30,10 @@ int main() {
     SetTargetFPS(144);
     rlImGuiSetup(true);
 
-    menu::Theme currentTheme = menu::Theme::Dark;
+    menu::Theme currentTheme = menu::Theme::Light;
     menu::ApplyTheme(currentTheme);
 
-    float fontScale = 1.15f;
+    float fontScale = 1.5f;
     ImGui::GetIO().FontGlobalScale = fontScale;
     ImGui::GetStyle().ScaleAllSizes(fontScale);
 

@@ -48,16 +48,17 @@ const char *GetEntityTypeName(entity::EntityType type) {
 
 void DrawProperties(entity::EntityProperties &properties,
                     entity::EntityId entityId,
-                    const hierarchy::HierarchyViewModel &viewModel,
+                    hierarchy::HierarchyViewModel &viewModel,
                     std::optional<entity::EntityId> &pendingWaypointPathId) {
     std::visit(
         [&viewModel, entityId, &pendingWaypointPathId](auto &value) {
             using T = std::decay_t<decltype(value)>;
+
             if constexpr (std::is_same_v<T, std::monostate>) {
                 ImGui::TextUnformatted("No editable properties.");
             } else if constexpr (std::is_same_v<
                                      T, entity::GameMapBackgroundProperties>) {
-                map_properties::DrawGameMapBackgroundProperties(value,
+                map_properties::DrawGameMapBackgroundProperties(value, entityId,
                                                                 viewModel);
             } else if constexpr (std::is_same_v<T, entity::LevelProperties>) {
                 map_properties::DrawLevelProperties(value, viewModel);
