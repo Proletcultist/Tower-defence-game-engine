@@ -1,7 +1,7 @@
 #include "renderer/renderer.h"
 
 namespace renderer {
-void Renderer::drawPath(const std::vector<std::pair<double, double>> &points) {
+void Renderer::drawPath(const Path &points) {
     for (std::size_t i = 1; i < points.size(); i++) {
         const auto [x, y] = points[i - 1];
         const auto [tx, ty] = points[i];

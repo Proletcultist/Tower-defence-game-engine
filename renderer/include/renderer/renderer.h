@@ -30,7 +30,7 @@ class Renderer {
     static void drawScene(const RenderData &scene);
 
   private:
-    static void drawPath(const std::vector<std::pair<double, double>> &points);
+    static void drawPath(const Path &points);
     static void drawBase(double x, double y);
     static void drawEnemy(double x, double y);
     static void drawProjectile(double x, double y);
