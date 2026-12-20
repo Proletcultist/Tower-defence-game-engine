@@ -4,6 +4,7 @@
 
 #include "engine/test_level.h"
 #include "raylib.h"
+#include "renderer/renderer.h"
 
 namespace engine {
 constexpr const char *windowTitle = "Tower Defence Engine";
@@ -150,35 +151,21 @@ void GameEngine::draw() const {
         if (!lane.path || lane.path->waypoints.empty())
             continue;
 
-        const auto &points = lane.path->waypoints;
+        renderer::Renderer::drawPath(lane.path->waypoints);
 
-        for (std::size_t i = 1; i < points.size(); i++) {
-            const auto [x, y] = points[i - 1];
-            const auto [tx, ty] = points[i];
+        const auto [x, y] = lane.path->waypoints.back();
 
-            DrawLineEx({static_cast<float>(x), static_cast<float>(y)},
-                       {static_cast<float>(tx), static_cast<float>(ty)}, 10.0f,
-                       LIGHTGRAY);
-        }
-
-        const auto [x, y] = points.back();
-
-        DrawRectangle(static_cast<int>(x) - 15, static_cast<int>(y) - 15, 30,
-                      30, DARKBLUE);
+        renderer::Renderer::drawBase(x, y);
     }
 
-    for (const auto &enemy : game.getEnemies()) {
-        DrawCircle(static_cast<int>(enemy.state.x),
-                   static_cast<int>(enemy.state.y), 10.0f, RED);
-    }
+    for (const auto &enemy : game.getEnemies())
+        renderer::Renderer::drawEnemy(enemy.state.x, enemy.state.y);
 
     for (const auto &view : towerViews_)
         view.draw();
 
-    for (const auto &projectile : game.getProjectiles()) {
-        DrawCircle(static_cast<int>(projectile->x),
-                   static_cast<int>(projectile->y), 5.0f, ORANGE);
-    }
+    for (const auto &projectile : game.getProjectiles())
+        renderer::Renderer::drawProjectile(projectile->x, projectile->y);
 
     hud_.draw();
     controlPanel_.draw();
@@ -188,10 +175,8 @@ void GameEngine::draw() const {
     if (game.getBaseHP() <= 0 || waves_.finished()) {
         const char *message = game.getBaseHP() <= 0 ? "Game Over" : "You Win";
 
-        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(),
-                      Fade(BLACK, 0.7f));
-        DrawText(message, (GetScreenWidth() - MeasureText(message, 40)) / 2,
-                 GetScreenHeight() / 2 - 20, 40, RAYWHITE);
+        renderer::Renderer::drawResult(message, GetScreenWidth(),
+                                       GetScreenHeight());
     }
 }
 
