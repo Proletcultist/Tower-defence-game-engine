@@ -2,6 +2,7 @@ add_executable(tdg-engine)
 target_link_libraries(tdg-engine
     PRIVATE
         raylib
+        renderer
 )
 
 target_sources(tdg-engine
