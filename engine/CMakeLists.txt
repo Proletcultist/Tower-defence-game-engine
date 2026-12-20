@@ -22,6 +22,7 @@ target_sources(tdg-engine
         src/player_input_controller.cpp
         src/wave_manager.cpp
         src/movement_system.cpp
+        src/combat_system.cpp
 )
 
 target_include_directories(tdg-engine

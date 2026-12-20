@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "engine/combat_system.h"
 #include "engine/engine_state.h"
 #include "engine/game_control_panel.h"
 #include "engine/game_hud.h"
@@ -28,6 +29,7 @@ class GameEngine {
     GameHUD hud_;
 
     WaveManager waves_{state_.getGameState(), GetFirstTestWave()};
+    CombatSystem combat_{state_.getGameState()};
     MovementSystem movement_{state_.getGameState()};
 
     TowerActionsMenuView actionsMenu_;
