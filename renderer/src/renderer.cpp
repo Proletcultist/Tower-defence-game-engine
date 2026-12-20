@@ -44,40 +44,28 @@ void Renderer::drawTower(Vector2 pos, Texture2D texture) {
     }
 }
 
-void Renderer::drawHud(int money, int hp, unsigned wave) {
-    DrawText(TextFormat("Money: %d", money), 10, 10, 20, GOLD);
-    DrawText(TextFormat("Base HP: %d", hp), 10, 34, 20, MAROON);
-    DrawText(TextFormat("Wave: %d", wave), 10, 58, 20, BLUE);
-}
+void Renderer::drawScene(const RenderData &scene) {
+    for (const Path &points : scene.paths) {
+        if (points.empty())
+            continue;
 
-void Renderer::drawResult(const char *text, int width, int height) {
-    DrawRectangle(0, 0, width, height, Fade(BLACK, 0.7f));
-    DrawText(text, (width - MeasureText(text, 40)) / 2, height / 2 - 20, 40,
-             RAYWHITE);
-}
+        drawPath(points);
 
-void Renderer::drawPanel(Rectangle rect) {
-    DrawRectangleRec(rect, RAYWHITE);
-    DrawRectangleLinesEx(rect, 1.0f, DARKGRAY);
-}
+        const auto [x, y] = points.back();
+        drawBase(x, y);
+    }
 
-void Renderer::drawButton(Rectangle rect, const char *text, bool enabled,
-                          bool hovered, float padding, bool faded) {
-    Color background = enabled && hovered ? SKYBLUE : LIGHTGRAY;
+    for (const auto &[x, y] : scene.enemies)
+        drawEnemy(x, y);
 
-    if (!enabled && faded)
-        background = Fade(background, 0.5f);
+    for (const auto &tower : scene.towers) {
+        if (tower.occupied)
+            drawTower(tower.position, tower.texture);
+        else
+            drawTowerSpot(tower.position);
+    }
 
-    DrawRectangleRec(rect, background);
-    DrawRectangleLinesEx(rect, 1.0f, DARKGRAY);
-
-    DrawText(text, static_cast<int>(rect.x + padding),
-             static_cast<int>(rect.y + (rect.height - 18) / 2), 18,
-             enabled ? BLACK : GRAY);
-}
-
-void Renderer::drawEmptyMenu(Rectangle rect) {
-    DrawText("No Upgrades", static_cast<int>(rect.x + 12),
-             static_cast<int>(rect.y + 12), 18, GRAY);
+    for (const auto &[x, y] : scene.projectiles)
+        drawProjectile(x, y);
 }
 } // namespace renderer

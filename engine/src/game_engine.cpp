@@ -147,25 +147,28 @@ void GameEngine::draw() const {
     if (!wave)
         wave = &GetFirstTestWave();
 
+    renderer::RenderData scene;
+
+    scene.paths.reserve(wave->paths.size());
+    scene.enemies.reserve(game.getEnemies().size());
+    scene.towers.reserve(towerViews_.size());
+    scene.projectiles.reserve(game.getProjectiles().size());
+
     for (const auto &lane : wave->paths) {
-        if (!lane.path || lane.path->waypoints.empty())
-            continue;
-
-        renderer::Renderer::drawPath(lane.path->waypoints);
-
-        const auto [x, y] = lane.path->waypoints.back();
-
-        renderer::Renderer::drawBase(x, y);
+        if (lane.path)
+            scene.paths.emplace_back(lane.path->waypoints);
     }
 
     for (const auto &enemy : game.getEnemies())
-        renderer::Renderer::drawEnemy(enemy.state.x, enemy.state.y);
+        scene.enemies.emplace_back(enemy.state.x, enemy.state.y);
 
     for (const auto &view : towerViews_)
-        view.draw();
+        scene.towers.push_back(view.renderData());
 
     for (const auto &projectile : game.getProjectiles())
-        renderer::Renderer::drawProjectile(projectile->x, projectile->y);
+        scene.projectiles.emplace_back(projectile->x, projectile->y);
+
+    renderer::Renderer::drawScene(scene);
 
     hud_.draw();
     controlPanel_.draw();
@@ -175,8 +178,10 @@ void GameEngine::draw() const {
     if (game.getBaseHP() <= 0 || waves_.finished()) {
         const char *message = game.getBaseHP() <= 0 ? "Game Over" : "You Win";
 
-        renderer::Renderer::drawResult(message, GetScreenWidth(),
-                                       GetScreenHeight());
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(),
+                      Fade(BLACK, 0.7f));
+        DrawText(message, (GetScreenWidth() - MeasureText(message, 40)) / 2,
+                 GetScreenHeight() / 2 - 20, 40, RAYWHITE);
     }
 }
 
