@@ -2,10 +2,12 @@
 
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 #include "engine/enemy.h"
 #include "engine/enemy_wave.h"
+#include "engine/engine_ability.h"
 #include "engine/engine_tower_spot.h"
 #include "engine/projectile.h"
 
@@ -13,7 +15,8 @@ namespace engine {
 class GameState {
   public:
     GameState() = default;
-    GameState(int32_t money, int32_t baseHP);
+    GameState(int32_t money, int32_t baseHP,
+              std::vector<EngineAbility> abilities = {});
 
     int32_t getMoney() const noexcept;
     void setMoney(int32_t money) noexcept;
@@ -34,6 +37,11 @@ class GameState {
     const std::vector<std::unique_ptr<Projectile>> &
     getProjectiles() const noexcept;
 
+    std::span<EngineAbility> getAbilities() noexcept;
+    EngineAbility *findAbility(uint32_t abilityId) noexcept;
+    EngineAbility &getAbility(uint32_t abilityId);
+    void updateAbilityCooldowns(double deltaTime) noexcept;
+
     double getGameSpeedMultiplier() const noexcept;
     void setGameSpeedMultiplier(double multiplier);
 
@@ -49,6 +57,7 @@ class GameState {
     const EnemyWave *currentWave_ = nullptr;
     std::vector<Enemy> enemies_;
     std::vector<std::unique_ptr<Projectile>> projectiles_;
+    std::vector<EngineAbility> abilities_;
     double gameSpeedMultiplier_ = 1.0;
     std::vector<EngineTowerSpot> towerSpots_;
 };

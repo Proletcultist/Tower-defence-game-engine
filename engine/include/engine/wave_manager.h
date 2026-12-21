@@ -13,6 +13,7 @@ class WaveManager {
     void startNextWave();
     void updateSpawns(double deltaTime);
 
+    bool isWaveActive() const;
     bool canStart() const;
     bool finished() const;
 

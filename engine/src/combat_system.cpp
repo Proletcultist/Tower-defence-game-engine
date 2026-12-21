@@ -7,6 +7,26 @@
 #include <utility>
 
 namespace engine {
+namespace {
+constexpr double projectileSpeed = 1200.0;
+constexpr double homingSpeed = 350.0;
+constexpr uint32_t groundTargetId = 0;
+
+double calculateDamage(const Enemy &enemy, const DamageType &type) {
+    const auto &multipliers = enemy.getType().effectMultipliers;
+    double damage = 0.0;
+
+    for (const auto *effect : type.effects) {
+        if (const auto *hit = dynamic_cast<const Damage *>(effect)) {
+            const auto it = multipliers.find(effect);
+            damage += hit->damage * (it == multipliers.end() ? 1.0 : it->second);
+        }
+    }
+
+    return damage;
+}
+}
+
 bool CombatSystem::checkEnemyDeath(const Enemy &enemy) const {
     return enemy.state.getCurrentHP() <= 0;
 }
@@ -30,6 +50,11 @@ void CombatSystem::applyDamage(Enemy &enemy, double damage) {
         rewardPlayer(enemy);
 }
 
+void CombatSystem::applyDamageType(Enemy &enemy, const DamageType &type) {
+    applyDamage(enemy, calculateDamage(enemy, type));
+    applyLastingEffects(enemy, type);
+}
+
 void CombatSystem::applyLastingEffects(Enemy &enemy, const DamageType &type) {
     if (checkEnemyDeath(enemy))
         return;
@@ -50,14 +75,12 @@ void CombatSystem::applyLastingEffects(Enemy &enemy, const DamageType &type) {
             if (!poison->poisoningRate || !poison->poisoningDuration)
                 continue;
 
-            // secs -> msecs
             instance.remainingTime = poison->poisoningDuration / 1000.0;
             instance.tickTimer = poison->poisoningRate / 1000.0;
         } else if (const auto *slow = dynamic_cast<const Slowness *>(effect)) {
             if (!slow->slownessDuration)
                 continue;
 
-            // same here
             instance.remainingTime = slow->slownessDuration / 1000.0;
         } else {
             continue;
@@ -72,6 +95,64 @@ void CombatSystem::applyLastingEffects(Enemy &enemy, const DamageType &type) {
             active.push_back(instance);
         else
             it->remainingTime = instance.remainingTime;
+    }
+}
+
+Enemy *CombatSystem::enemyAt(std::pair<double, double> position) {
+    const auto [x, y] = position;
+    Enemy *nearest = nullptr;
+    double nearestDistance = EngineAbility::damageTargetRadius;
+
+    for (auto &enemy : game_.getEnemies()) {
+        const double distance = std::hypot(enemy.state.x - x, enemy.state.y - y);
+        if (!checkEnemyDeath(enemy) && distance <= nearestDistance) {
+            nearest = &enemy;
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+}
+
+void CombatSystem::spawnProjectile(const DamageType &type,
+                                   std::pair<double, double> origin,
+                                   std::pair<double, double> destination,
+                                   const Enemy *target) {
+    std::unique_ptr<Projectile> projectile;
+    if (type.kind == DamageKind::HomingProjectile && target) {
+        projectile = std::make_unique<HomingProjectile>(game_.getEnemies());
+        projectile->speed = homingSpeed;
+    } else {
+        auto regular = std::make_unique<RegularProjectile>();
+        regular->targetX = destination.first;
+        regular->targetY = destination.second;
+        regular->speed = projectileSpeed;
+        projectile = std::move(regular);
+    }
+
+    projectile->x = origin.first;
+    projectile->y = origin.second;
+    projectile->targetId = target ? target->id : groundTargetId;
+    projectile->damage = target ? calculateDamage(*target, type) : 0.0;
+    projectile->damageType = &type;
+    game_.getProjectiles().push_back(std::move(projectile));
+}
+
+void CombatSystem::applyAbility(const EngineAbility &ability,
+                                std::pair<double, double> position) {
+    const auto *type = ability.getDamageType();
+    if (!type)
+        return;
+
+    if (type->kind == DamageKind::InstantReach) {
+        if (auto *target = enemyAt(position)) {
+            applyDamageType(*target, *type);
+            removeDeadEnemies();
+        }
+    } else {
+        const auto *target = type->kind == DamageKind::HomingProjectile
+                                 ? enemyAt(position)
+                                 : nullptr;
+        spawnProjectile(*type, {position.first, 0.0}, position, target);
     }
 }
 
@@ -101,98 +182,56 @@ void CombatSystem::processAttacks(double deltaTime) {
         if (target == enemies.end())
             continue;
 
-        const auto &multipliers = target->getType().effectMultipliers;
-        double damage = 0;
-
-        for (const auto *effect : tower->damageType->effects) {
-            if (const auto *hit = dynamic_cast<const Damage *>(effect)) {
-                const auto it = multipliers.find(effect);
-
-                damage +=
-                    hit->damage * (it == multipliers.end() ? 1.0 : it->second);
-            }
-        }
-
-        if (tower->damageType->kind == DamageKind::InstantReach) {
-            applyDamage(*target, damage);
-            applyLastingEffects(*target, *tower->damageType);
+        const auto &type = *tower->damageType;
+        if (type.kind == DamageKind::InstantReach) {
+            applyDamageType(*target, type);
         } else {
-            std::unique_ptr<Projectile> projectile;
-
-            if (tower->damageType->kind == DamageKind::HomingProjectile) {
-                projectile = std::make_unique<HomingProjectile>(enemies);
-                projectile->speed = 350.0;
-            } else {
-                auto regular = std::make_unique<RegularProjectile>();
-
-                regular->targetX = target->state.x;
-                regular->targetY = target->state.y;
-                regular->speed = 1200.0;
-
-                projectile = std::move(regular);
-            }
-
-            projectile->x = spot.getX();
-            projectile->y = spot.getY();
-            projectile->targetId = target->id;
-            projectile->damage = damage;
-            projectile->damageType = tower->damageType;
-
-            game_.getProjectiles().push_back(std::move(projectile));
+            spawnProjectile(type, {spot.getX(), spot.getY()},
+                            {target->state.x, target->state.y}, &*target);
         }
 
         active.setCooldownTimer(tower->cooldown);
     }
 
-    enemies.erase(std::remove_if(enemies.begin(), enemies.end(),
-                                 [this](const Enemy &enemy) {
-                                     return checkEnemyDeath(enemy);
-                                 }),
-                  enemies.end());
+    removeDeadEnemies();
 }
 
 void CombatSystem::processProjectilesCollision(double deltaTime) {
     if (deltaTime <= 0)
         return;
 
-    auto &projectiles = game_.getProjectiles();
     auto &enemies = game_.getEnemies();
-
-    for (auto it = projectiles.begin(); it != projectiles.end();) {
-        const auto &projectile = **it;
-
-        auto target = std::find_if(enemies.begin(), enemies.end(),
-                                   [&](const Enemy &enemy) {
-                                       return enemy.id == projectile.targetId &&
-                                              !checkEnemyDeath(enemy);
-                                   });
-
+    std::erase_if(game_.getProjectiles(), [&](const auto &entry) {
+        const auto &projectile = *entry;
         const auto [targetX, targetY] = projectile.getTarget();
+        const bool reachedTarget =
+            projectile.x == targetX && projectile.y == targetY;
 
-        const bool hit = target != enemies.end() &&
-                         std::hypot(target->state.x - projectile.x,
+        if (projectile.targetId == groundTargetId) {
+            if (!reachedTarget)
+                return false;
+            if (auto *target = enemyAt({targetX, targetY});
+                target && projectile.damageType)
+                applyDamageType(*target, *projectile.damageType);
+            return true;
+        }
+
+        const auto target =
+            std::ranges::find(enemies, projectile.targetId, &Enemy::id);
+        if (target == enemies.end() || checkEnemyDeath(*target))
+            return true;
+
+        const bool hit = std::hypot(target->state.x - projectile.x,
                                     target->state.y - projectile.y) <= 15.0;
-
         if (hit) {
             applyDamage(*target, projectile.damage);
-
             if (projectile.damageType)
                 applyLastingEffects(*target, *projectile.damageType);
         }
+        return hit || reachedTarget;
+    });
 
-        if (hit || target == enemies.end() ||
-            (projectile.x == targetX && projectile.y == targetY)) {
-            it = projectiles.erase(it);
-        } else {
-            it++;
-        }
-    }
-
-    enemies.erase(std::remove_if(enemies.begin(), enemies.end(),
-                                 [this](const Enemy &enemy) {
-                                     return checkEnemyDeath(enemy);
-                                 }),
-                  enemies.end());
+    removeDeadEnemies();
 }
 
 void CombatSystem::updateEffects(double deltaTime) {
@@ -241,10 +280,12 @@ void CombatSystem::updateEffects(double deltaTime) {
         enemy.speed = enemy.getType().speed * speedFactor;
     }
 
-    enemies.erase(std::remove_if(enemies.begin(), enemies.end(),
-                                 [this](const Enemy &enemy) {
-                                     return checkEnemyDeath(enemy);
-                                 }),
-                  enemies.end());
+    removeDeadEnemies();
+}
+
+void CombatSystem::removeDeadEnemies() {
+    std::erase_if(game_.getEnemies(), [this](const Enemy &enemy) {
+        return checkEnemyDeath(enemy);
+    });
 }
 } // namespace engine

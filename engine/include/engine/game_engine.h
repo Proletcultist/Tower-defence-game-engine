@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "engine/ability_panel.h"
 #include "engine/combat_system.h"
 #include "engine/engine_state.h"
 #include "engine/game_control_panel.h"
@@ -34,11 +35,14 @@ class GameEngine {
 
     TowerActionsMenuView actionsMenu_;
     TowerUpgradeMenu upgradeMenu_;
+    GameMapView mapView_;
+    AbilityPanel abilityPanel_{mapView_};
     GameControlPanel controlPanel_{
         [this](double multiplier) { controller_.changeGameSpeed(multiplier); },
         [this]() { waves_.startNextWave(); }};
     PlayerInputController controller_{state_, hud_, actionsMenu_, upgradeMenu_,
-                                      controlPanel_};
+                                      controlPanel_, abilityPanel_, mapView_,
+                                      combat_, waves_};
 
     std::vector<TowerView> towerViews_;
 };

@@ -2,6 +2,7 @@ add_executable(tdg-engine)
 target_link_libraries(tdg-engine
     PRIVATE
         raylib
+        libgamerepo
 )
 
 target_sources(tdg-engine
@@ -23,6 +24,7 @@ target_sources(tdg-engine
         src/wave_manager.cpp
         src/movement_system.cpp
         src/combat_system.cpp
+        src/ability_panel.cpp
 )
 
 target_include_directories(tdg-engine

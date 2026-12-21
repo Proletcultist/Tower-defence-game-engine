@@ -1,23 +1,75 @@
 #include "engine/player_input_controller.h"
+#include "engine/ability_panel.h"
+#include "engine/combat_system.h"
 #include "engine/game_control_panel.h"
 #include "engine/tower_actions_menu_view.h"
 #include "engine/tower_upgrade_menu.h"
+#include "engine/wave_manager.h"
+#include "libgamerepo/entity/subtype/healing_ability.h"
 
 #include <algorithm>
 #include <limits>
 #include <utility>
 
 namespace engine {
+using libgamerepo::entity::subtype::HealingAbility;
+
 PlayerInputController::PlayerInputController(
     EngineState &engineState, GameHUD &gameHUD,
     TowerActionsMenuView &actionsMenu, TowerUpgradeMenu &upgradeMenu,
-    GameControlPanel &controlPanel) noexcept
+    GameControlPanel &controlPanel, AbilityPanel &abilityPanel,
+    GameMapView &mapView, CombatSystem &combat, const WaveManager &waves) noexcept
     : engineState_(engineState), gameHUD_(gameHUD), actionsMenu_(actionsMenu),
-      upgradeMenu_(upgradeMenu), controlPanel_(controlPanel) {}
+      upgradeMenu_(upgradeMenu), controlPanel_(controlPanel),
+      abilityPanel_(abilityPanel), mapView_(mapView), combat_(combat),
+      waves_(waves) {}
 
 void PlayerInputController::changeGameSpeed(double multiplier) {
   engineState_.getGameState().setGameSpeedMultiplier(multiplier);
   controlPanel_.updateSpeedDisplay(multiplier);
+}
+
+bool PlayerInputController::checkAbility(uint32_t abilityId) const {
+  const auto *ability = engineState_.getGameState().findAbility(abilityId);
+  return ability && canUseAbility(*ability);
+}
+
+bool PlayerInputController::canUseAbility(const EngineAbility &ability) const {
+  return ability.isReady() && waves_.isWaveActive() &&
+         engineState_.getGameState().getBaseHP() > 0 &&
+         (ability.getType().getMetadata().getType() ==
+              libgamerepo::entity::EntityType::HealingAbility ||
+          ability.getDamageType());
+}
+
+void PlayerInputController::triggerAbility(EngineAbility &ability) {
+  if (!canUseAbility(ability))
+    return;
+
+  auto *button = abilityPanel_.getButton(ability);
+  if (const auto *heal = dynamic_cast<const HealingAbility *>(&ability.getType())) {
+    GameState &game = engineState_.getGameState();
+    const int64_t hp = static_cast<int64_t>(game.getBaseHP()) + heal->getHP();
+    game.setBaseHP(std::min<int64_t>(hp, std::numeric_limits<int32_t>::max()));
+    gameHUD_.updateBaseHP(game.getBaseHP());
+    mapView_.cancelTargeting();
+    ability.startCooldown();
+    if (button)
+      button->update();
+  } else if (button) {
+    mapView_.requestTarget(*button);
+  }
+}
+
+void PlayerInputController::targetSelected(
+    AbilityButtonView &abilityButton, std::pair<double, double> position) {
+  auto &ability = abilityButton.getAbility();
+  if (!ability.getDamageType() || !canUseAbility(ability))
+    return;
+
+  combat_.applyAbility(ability, position);
+  ability.startCooldown();
+  abilityButton.update();
 }
 
 bool PlayerInputController::hasTower(uint32_t spotId) const {
