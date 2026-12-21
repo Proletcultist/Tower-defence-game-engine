@@ -2,6 +2,7 @@
 
 #include "editor/inspector_reference_widgets.h"
 
+#include "ImGuiFileDialog.h"
 #include "imgui.h"
 
 #include <cstdint>
@@ -80,8 +81,25 @@ void DrawGameMapProperties(entity::GameMapProperties &properties,
                                      entity::EntityType::EnemyPath, viewModel);
 }
 
-void DrawTextureProperties(entity::TextureProperties &properties) {
-    (void)properties;
+void DrawTextureProperties(entity::TextureProperties &properties,
+                           entity::EntityId textureId,
+                           std::optional<entity::EntityId> &pendingTextureId) {
+    if (properties.image) {
+        ImGui::TextUnformatted("Image loaded");
+    } else {
+        ImGui::TextUnformatted("No image");
+    }
+
+    if (ImGui::Button("Load file")) {
+        if (!ImGuiFileDialog::Instance()->isOpened()) {
+            IGFD::FileDialogConfig config;
+            config.path = ".";
+            ImGuiFileDialog::Instance()->openDialog(
+                "ChooseImageFile", "Choose image file", ".png,.jpg,.jpeg,.bmp",
+                config);
+            pendingTextureId = textureId;
+        }
+    }
 }
 
 void DrawLevelProperties(entity::LevelProperties &properties,

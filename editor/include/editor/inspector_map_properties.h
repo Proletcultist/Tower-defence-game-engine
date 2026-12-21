@@ -13,7 +13,9 @@ void DrawGameMapBackgroundProperties(
 void DrawGameMapProperties(entity::GameMapProperties &properties,
                            const hierarchy::HierarchyViewModel &viewModel);
 
-void DrawTextureProperties(entity::TextureProperties &properties);
+void DrawTextureProperties(entity::TextureProperties &properties,
+                           entity::EntityId textureId,
+                           std::optional<entity::EntityId> &pendingTextureId);
 
 void DrawLevelProperties(entity::LevelProperties &properties,
                          const hierarchy::HierarchyViewModel &viewModel);
