@@ -25,12 +25,12 @@ namespace libgamerepo {
 namespace repository {
 class GameRepository {
   private:
-    static constexpr char REPOSITORY_FILENAME[] = "project.tdg";
-
     std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer;
     uint32_t next_id;
 
   public:
+    static constexpr char REPOSITORY_FILENAME[] = "project.tdg";
+
     GameRepository(std::map<uint32_t, std::unique_ptr<entity::Entity>> buffer,
                    uint32_t next_id)
         : buffer(std::move(buffer)), next_id(next_id) {}
