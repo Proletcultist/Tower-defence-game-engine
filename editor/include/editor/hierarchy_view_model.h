@@ -44,6 +44,11 @@ class HierarchyViewModel {
     bool Remove(EntityId entityId);
     bool RemoveFromLevel(LevelNodeId nodeId);
 
+    void
+    SyncGameMapBackgroundTileTexture(EntityId backgroundId,
+                                     std::optional<EntityId> previousTextureId,
+                                     std::optional<EntityId> currentTextureId);
+
     void SelectProjectEntity(EntityId entityId);
     void SelectLevelNode(LevelNodeId nodeId);
 
@@ -61,6 +66,7 @@ class HierarchyViewModel {
     getProjectEntities() const {
         return projectEntities_;
     }
+
     EntityId getNextId() const { return nextEntityId_; }
 
   private:
@@ -72,6 +78,8 @@ class HierarchyViewModel {
     LevelNodeId nextLevelNodeId_ = 1;
     std::optional<LevelNodeId> openedLevelNodeId_;
     std::optional<HierarchySelection> selected_;
+
+    void RebuildLevelTree(bool openFirstLevel = false);
 
     static LevelNode *FindLevelNode(std::vector<LevelNode> &nodes,
                                     LevelNodeId nodeId);
@@ -85,7 +93,7 @@ class HierarchyViewModel {
     static bool RemoveLevelNode(std::vector<LevelNode> &nodes,
                                 LevelNodeId nodeId);
 
-    static void RemoveEntityReferences(std::vector<LevelNode> &nodes,
+    static bool RemoveEntityReferences(std::vector<LevelNode> &nodes,
                                        EntityId entityId);
 
     static std::string GetDefaultName(entity::EntityType type);

@@ -8,7 +8,7 @@
 namespace inspector::map_properties {
 void DrawGameMapBackgroundProperties(
     entity::GameMapBackgroundProperties &properties,
-    const hierarchy::HierarchyViewModel &viewModel);
+    entity::EntityId backgroundId, hierarchy::HierarchyViewModel &viewModel);
 
 void DrawGameMapProperties(entity::GameMapProperties &properties,
                            const hierarchy::HierarchyViewModel &viewModel);

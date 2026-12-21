@@ -1,8 +1,12 @@
 #include "editor/hierarchy_view_model.h"
 
+#include "editor/hierarchy_relationships.h"
+
 #include <algorithm>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
+#include <variant>
 
 namespace entity {
 entity::EntityProperties MakeDefaultProperties(entity::EntityType type) {
@@ -42,10 +46,73 @@ entity::EntityProperties MakeDefaultProperties(entity::EntityType type) {
 } // namespace entity
 
 namespace hierarchy {
+namespace {
+LevelNode *FindNodeByEntity(std::vector<LevelNode> &nodes, EntityId entityId) {
+    for (LevelNode &node : nodes) {
+        if (node.entityId == entityId) {
+            return &node;
+        }
+
+        if (LevelNode *found = FindNodeByEntity(node.children, entityId)) {
+            return found;
+        }
+    }
+
+    return nullptr;
+}
+
+const LevelNode *FindNodeByEntity(const std::vector<LevelNode> &nodes,
+                                  EntityId entityId) {
+    for (const LevelNode &node : nodes) {
+        if (node.entityId == entityId) {
+            return &node;
+        }
+
+        if (const LevelNode *found =
+                FindNodeByEntity(node.children, entityId)) {
+            return found;
+        }
+    }
+
+    return nullptr;
+}
+
+bool ContainsNodeId(const LevelNode &node, LevelNodeId nodeId) {
+    if (node.id == nodeId) {
+        return true;
+    }
+
+    for (const LevelNode &child : node.children) {
+        if (ContainsNodeId(child, nodeId)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+const LevelNode *FindParentNode(const std::vector<LevelNode> &nodes,
+                                LevelNodeId childNodeId) {
+    for (const LevelNode &node : nodes) {
+        for (const LevelNode &child : node.children) {
+            if (child.id == childNodeId) {
+                return &node;
+            }
+        }
+
+        if (const LevelNode *found =
+                FindParentNode(node.children, childNodeId)) {
+            return found;
+        }
+    }
+
+    return nullptr;
+}
+} // namespace
 
 HierarchyViewModel::HierarchyViewModel(std::vector<HierarchyItem> entities,
                                        EntityId nextEntityId) {
-    this->nextEntityId_ = nextEntityId;
+    nextEntityId_ = nextEntityId;
 
     for (const HierarchyItem &item : entities) {
         if (item.type == entity::EntityType::None) {
@@ -64,13 +131,178 @@ HierarchyViewModel::HierarchyViewModel(std::vector<HierarchyItem> entities,
         }
 
         projectEntities_[item.type].push_back(item);
+    }
 
-        if (item.type == entity::EntityType::Level) {
-            const LevelNodeId rootNodeId = nextLevelNodeId_++;
-            levelRoots_.push_back({rootNodeId, item.id, {}});
-            openedLevelNodeId_ = rootNodeId;
+    RebuildLevelTree(true);
+}
+
+void HierarchyViewModel::RebuildLevelTree(bool openFirstLevel) {
+    std::optional<EntityId> previouslyOpenedLevelId;
+
+    if (openedLevelNodeId_) {
+        const LevelNode *openedRoot =
+            FindLevelNode(levelRoots_, *openedLevelNodeId_);
+
+        if (openedRoot != nullptr) {
+            previouslyOpenedLevelId = openedRoot->entityId;
         }
     }
+
+    const std::optional<HierarchySelection> previousSelection = selected_;
+
+    levelRoots_.clear();
+    nextLevelNodeId_ = 1;
+    openedLevelNodeId_.reset();
+
+    const auto levels = projectEntities_.find(entity::EntityType::Level);
+
+    if (levels != projectEntities_.end()) {
+        for (const HierarchyItem &level : levels->second) {
+            levelRoots_.push_back({nextLevelNodeId_++, level.id, {}});
+        }
+    }
+
+    std::unordered_set<EntityId> visited;
+
+    const auto buildChildren = [this, &visited](auto &&self,
+                                                LevelNode &parent) -> void {
+        const HierarchyItem *parentEntity = FindEntity(parent.entityId);
+
+        if (parentEntity == nullptr) {
+            return;
+        }
+
+        const std::vector<EntityId> childIds =
+            relationships::GetIncludedEntityIds(parentEntity->properties);
+
+        for (const EntityId childId : childIds) {
+            if (FindEntity(childId) == nullptr ||
+                !visited.insert(childId).second) {
+                continue;
+            }
+
+            parent.children.push_back({nextLevelNodeId_++, childId, {}});
+            self(self, parent.children.back());
+        }
+    };
+
+    for (LevelNode &root : levelRoots_) {
+        visited.insert(root.entityId);
+        buildChildren(buildChildren, root);
+    }
+
+    if (previouslyOpenedLevelId) {
+        for (const LevelNode &root : levelRoots_) {
+            if (root.entityId == *previouslyOpenedLevelId) {
+                openedLevelNodeId_ = root.id;
+                break;
+            }
+        }
+    } else if (openFirstLevel && !levelRoots_.empty()) {
+        openedLevelNodeId_ = levelRoots_.front().id;
+    }
+
+    if (!previousSelection) {
+        selected_.reset();
+        return;
+    }
+
+    if (previousSelection->source == SelectionSource::Project) {
+        if (FindEntity(previousSelection->entityId) != nullptr) {
+            selected_ = previousSelection;
+        } else {
+            selected_.reset();
+        }
+
+        return;
+    }
+
+    const LevelNode *selectedNode =
+        FindNodeByEntity(levelRoots_, previousSelection->entityId);
+
+    if (selectedNode == nullptr) {
+        selected_.reset();
+        return;
+    }
+
+    selected_ = HierarchySelection{selectedNode->entityId, selectedNode->id,
+                                   SelectionSource::Level};
+}
+
+void HierarchyViewModel::SyncGameMapBackgroundTileTexture(
+    EntityId backgroundId, std::optional<EntityId> previousTextureId,
+    std::optional<EntityId> currentTextureId) {
+    if (previousTextureId == currentTextureId) {
+        return;
+    }
+
+    LevelNode *backgroundNode = FindNodeByEntity(levelRoots_, backgroundId);
+    HierarchyItem *background = FindEntity(backgroundId);
+
+    if (backgroundNode == nullptr || background == nullptr ||
+        background->type != entity::EntityType::GameMapBackground) {
+        return;
+    }
+
+    auto *properties = std::get_if<entity::GameMapBackgroundProperties>(
+        &background->properties);
+
+    if (properties == nullptr) {
+        return;
+    }
+
+    if (previousTextureId) {
+        bool stillUsed = false;
+
+        for (const auto &row : properties->tiles) {
+            for (const auto &tile : row) {
+                if (tile == previousTextureId) {
+                    stillUsed = true;
+                    break;
+                }
+            }
+
+            if (stillUsed) {
+                break;
+            }
+        }
+
+        if (!stillUsed) {
+            for (auto child = backgroundNode->children.begin();
+                 child != backgroundNode->children.end(); ++child) {
+                if (child->entityId != *previousTextureId) {
+                    continue;
+                }
+
+                if (selected_ && selected_->source == SelectionSource::Level &&
+                    ContainsNodeId(*child, selected_->levelNodeId)) {
+                    selected_.reset();
+                }
+
+                backgroundNode->children.erase(child);
+                break;
+            }
+        }
+    }
+
+    if (!currentTextureId) {
+        return;
+    }
+
+    const HierarchyItem *texture = FindEntity(*currentTextureId);
+
+    if (texture == nullptr || texture->type != entity::EntityType::Texture) {
+        return;
+    }
+
+    for (const LevelNode &child : backgroundNode->children) {
+        if (child.entityId == *currentTextureId) {
+            return;
+        }
+    }
+
+    backgroundNode->children.push_back(
+        {nextLevelNodeId_++, *currentTextureId, {}});
 }
 
 EntityId HierarchyViewModel::Add(entity::EntityType type) {
@@ -80,6 +312,7 @@ EntityId HierarchyViewModel::Add(entity::EntityType type) {
 
     if (type == entity::EntityType::Level) {
         const auto levels = projectEntities_.find(entity::EntityType::Level);
+
         if (levels != projectEntities_.end() && !levels->second.empty()) {
             throw std::invalid_argument(
                 "A project can only have one Level for now");
@@ -87,16 +320,13 @@ EntityId HierarchyViewModel::Add(entity::EntityType type) {
     }
 
     const std::string name = GetDefaultName(type);
-
     const EntityId entityId = nextEntityId_++;
 
     projectEntities_[type].push_back(
-        {entityId, type, name, MakeDefaultProperties(type)});
+        {entityId, type, name, entity::MakeDefaultProperties(type)});
 
     if (type == entity::EntityType::Level) {
-        const LevelNodeId rootNodeId = nextLevelNodeId_++;
-        levelRoots_.push_back({rootNodeId, entityId, {}});
-        openedLevelNodeId_ = rootNodeId;
+        RebuildLevelTree(true);
     }
 
     return entityId;
@@ -104,20 +334,22 @@ EntityId HierarchyViewModel::Add(entity::EntityType type) {
 
 bool HierarchyViewModel::AddToLevel(EntityId entityId,
                                     LevelNodeId parentNodeId) {
-    const HierarchyItem *item = FindEntity(entityId);
+    HierarchyItem *child = FindEntity(entityId);
+    LevelNode *parentNode = FindLevelNode(levelRoots_, parentNodeId);
 
-    if (item == nullptr || item->type == entity::EntityType::Level) {
+    if (child == nullptr || parentNode == nullptr || IsInLevel(entityId)) {
         return false;
     }
 
-    LevelNode *parent = FindLevelNode(levelRoots_, parentNodeId);
+    HierarchyItem *parent = FindEntity(parentNode->entityId);
 
-    if (parent == nullptr) {
+    if (parent == nullptr ||
+        !relationships::AddIncludedReference(*parent, *child)) {
         return false;
     }
 
-    parent->children.push_back({nextLevelNodeId_++, entityId, {}});
-    return true;
+    RebuildLevelTree();
+    return IsInLevel(entityId);
 }
 
 bool HierarchyViewModel::IsInLevel(EntityId entityId) const {
@@ -193,16 +425,11 @@ bool HierarchyViewModel::Remove(EntityId entityId) {
             projectEntities_.erase(category);
         }
 
-        RemoveEntityReferences(levelRoots_, entityId);
-
         if (selected_ && selected_->entityId == entityId) {
-            selected_.reset();
-        } else if (selected_ && selected_->source == SelectionSource::Level &&
-                   FindLevelNode(levelRoots_, selected_->levelNodeId) ==
-                       nullptr) {
             selected_.reset();
         }
 
+        RebuildLevelTree();
         return true;
     }
 
@@ -216,21 +443,26 @@ bool HierarchyViewModel::RemoveFromLevel(LevelNodeId nodeId) {
         return false;
     }
 
-    const HierarchyItem *item = FindEntity(node->entityId);
+    const HierarchyItem *child = FindEntity(node->entityId);
 
-    if (item != nullptr && item->type == entity::EntityType::Level) {
-        return CloseLevel(item->id);
+    if (child != nullptr && child->type == entity::EntityType::Level) {
+        return CloseLevel(child->id);
     }
 
-    if (!RemoveLevelNode(levelRoots_, nodeId)) {
+    const LevelNode *parentNode = FindParentNode(levelRoots_, nodeId);
+
+    if (parentNode == nullptr || child == nullptr) {
         return false;
     }
 
-    if (selected_ && selected_->source == SelectionSource::Level &&
-        FindLevelNode(levelRoots_, selected_->levelNodeId) == nullptr) {
-        selected_.reset();
+    HierarchyItem *parent = FindEntity(parentNode->entityId);
+
+    if (parent == nullptr ||
+        !relationships::RemoveIncludedReference(*parent, *child)) {
+        return false;
     }
 
+    RebuildLevelTree();
     return true;
 }
 
@@ -349,40 +581,6 @@ bool HierarchyViewModel::ContainsEntity(const std::vector<LevelNode> &nodes,
     }
 
     return false;
-}
-
-bool HierarchyViewModel::RemoveLevelNode(std::vector<LevelNode> &nodes,
-                                         LevelNodeId nodeId) {
-    const auto node = std::find_if(nodes.begin(), nodes.end(),
-                                   [nodeId](const LevelNode &candidate) {
-                                       return candidate.id == nodeId;
-                                   });
-
-    if (node != nodes.end()) {
-        nodes.erase(node);
-        return true;
-    }
-
-    for (LevelNode &parent : nodes) {
-        if (RemoveLevelNode(parent.children, nodeId)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void HierarchyViewModel::RemoveEntityReferences(std::vector<LevelNode> &nodes,
-                                                EntityId entityId) {
-    nodes.erase(std::remove_if(nodes.begin(), nodes.end(),
-                               [entityId](const LevelNode &node) {
-                                   return node.entityId == entityId;
-                               }),
-                nodes.end());
-
-    for (LevelNode &node : nodes) {
-        RemoveEntityReferences(node.children, entityId);
-    }
 }
 
 std::string HierarchyViewModel::GetDefaultName(entity::EntityType type) {
