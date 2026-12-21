@@ -44,7 +44,10 @@ void Renderer::drawTower(Vector2 pos, Texture2D texture) {
     }
 }
 
-void Renderer::drawScene(const RenderData &scene) {
+void Renderer::drawScene(const RenderData &scene, RenderTexture2D target) {
+    BeginTextureMode(target);
+    ClearBackground(RAYWHITE);
+
     for (const Path &points : scene.paths) {
         if (points.empty())
             continue;
@@ -67,5 +70,7 @@ void Renderer::drawScene(const RenderData &scene) {
 
     for (const auto &[x, y] : scene.projectiles)
         drawProjectile(x, y);
+
+    EndTextureMode();
 }
 } // namespace renderer

@@ -27,7 +27,7 @@ class Renderer {
   public:
     static constexpr float spotRadius = 20.0f;
 
-    static void drawScene(const RenderData &scene);
+    static void drawScene(const RenderData &scene, RenderTexture2D target);
 
   private:
     static void drawPath(const Path &points);
