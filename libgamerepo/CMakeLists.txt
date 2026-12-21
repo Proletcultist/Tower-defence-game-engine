@@ -31,6 +31,7 @@ target_sources(libgamerepo
         src/entity/subtype/damage_effect.cpp
         src/entity/subtype/slowness_effect.cpp
         src/repository/repository.cpp
+        src/repository/repository_error.cpp
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS include

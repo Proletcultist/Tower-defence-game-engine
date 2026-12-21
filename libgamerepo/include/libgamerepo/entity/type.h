@@ -4,6 +4,7 @@
 #include "libgamerepo/entity/deserialization_error_fwd.h"
 #include <cstdint>
 #include <optional>
+#include <expected>
 
 namespace libgamerepo {
 namespace entity {

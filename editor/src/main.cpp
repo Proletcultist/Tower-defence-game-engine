@@ -11,6 +11,7 @@
 #include "editor/repository_mapping.h"
 #include "libgamerepo/repository/repository.h"
 
+#include <sstream>
 #include <expected>
 #include <filesystem>
 #include <fstream>
@@ -71,6 +72,8 @@ int main() {
     std::optional<entity::EntityId> pendingWaypointPathId;
     std::optional<entity::EntityId>
         pendingTextureId; // Texture entity waiting for image
+
+    std::optional<std::string> errorMessage;
 
     while (!WindowShouldClose()) {
         BeginDrawing();
@@ -153,8 +156,10 @@ int main() {
                     libgamerepo::repository::GameRepository::create(root_path);
 
                 if (!expected_repo) {
-                    // TODO: User frienly error output
-                    std::cout << "FAIL" << std::endl;
+                    std::ostringstream oss;
+                    oss << expected_repo.error();
+                    errorMessage = std::move(oss).str();
+                    ImGui::OpenPopup("Error");
                 } else {
                     hierarchyViewModel =
                         repository_mapping::repoToHierarchy(*expected_repo);
@@ -174,8 +179,10 @@ int main() {
                     libgamerepo::repository::GameRepository::read(root_path);
 
                 if (!expected_repo) {
-                    // TODO: User frienly error output
-                    std::cout << "FAIL" << std::endl;
+                    std::ostringstream oss;
+                    oss << expected_repo.error();
+                    errorMessage = std::move(oss).str();
+                    ImGui::OpenPopup("Error");
                 } else {
                     hierarchyViewModel =
                         repository_mapping::repoToHierarchy(*expected_repo);
@@ -195,8 +202,10 @@ int main() {
                     repository_mapping::hierarchyToRepo(*hierarchyViewModel)
                         .write(root_path);
                 if (!expected_write) {
-                    // TODO: User frienly error output
-                    std::cout << "FAIL" << std::endl;
+                    std::ostringstream oss;
+                    oss << expected_write.error();
+                    errorMessage = std::move(oss).str();
+                    ImGui::OpenPopup("Error");
                 }
             }
 
@@ -218,9 +227,10 @@ int main() {
                                     &textureEntity->properties)) {
                             auto expected_bytes = readFile(image_path);
                             if (!expected_bytes) {
-                                // TODO: User frienly error output
-                                std::cout << expected_bytes.error()
-                                          << std::endl;
+                                std::ostringstream oss;
+                                oss << expected_bytes.error();
+                                errorMessage = std::move(oss).str();
+                                ImGui::OpenPopup("Error");
                             } else {
                                 texture->image = entity::ImageData{
                                     image_path.extension(),
@@ -234,6 +244,28 @@ int main() {
             pendingTextureId.reset();
             // close
             ImGuiFileDialog::Instance()->close();
+        }
+
+        if (ImGui::BeginPopupModal("Error", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "An error occurred:");
+            ImGui::Separator();
+            
+            if (errorMessage) {
+                ImGui::TextUnformatted(errorMessage->c_str());
+            }
+
+            ImGui::Spacing();
+
+            float button_width = 120.0f;
+            float avail = ImGui::GetContentRegionAvail().x;
+            ImGui::SetCursorPosX((avail - button_width) * 0.5f + ImGui::GetCursorPosX());
+
+            if (ImGui::Button("OK", ImVec2(button_width, 0)) || ImGui::IsKeyPressed(ImGuiKey_Enter)) {
+                errorMessage.reset();
+                ImGui::CloseCurrentPopup();
+            }
+            
+            ImGui::EndPopup();
         }
 
         if (hierarchyViewModel) {
