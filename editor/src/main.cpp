@@ -11,10 +11,39 @@
 #include "editor/repository_mapping.h"
 #include "libgamerepo/repository/repository.h"
 
+#include <expected>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <optional>
 #include <variant>
+
+static std::expected<std::vector<uint8_t>, std::string>
+readFile(const std::filesystem::path path) {
+    if (!std::filesystem::is_regular_file(path)) {
+        return std::unexpected("Not a regular file " + path.string());
+    }
+
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file) {
+        return std::unexpected("Failed to open file " + path.string());
+    }
+
+    const std::streamsize size = file.tellg();
+    if (size < 0) {
+        return std::unexpected("Failed to determine file size " +
+                               path.string());
+    }
+
+    std::vector<uint8_t> buffer(static_cast<size_t>(size));
+
+    file.seekg(0, std::ios::beg);
+    if (size > 0 && !file.read(reinterpret_cast<char *>(buffer.data()), size)) {
+        return std::unexpected("Failed to read file " + path.string());
+    }
+
+    return buffer;
+}
 
 int main() {
     constexpr int screenWidth = 1280;
@@ -40,8 +69,8 @@ int main() {
     std::optional<hierarchy::HierarchyViewModel> hierarchyViewModel =
         std::nullopt;
     std::optional<entity::EntityId> pendingWaypointPathId;
-
-    ImGuiFileDialog menuFileDialog;
+    std::optional<entity::EntityId>
+        pendingTextureId; // Texture entity waiting for image
 
     while (!WindowShouldClose()) {
         BeginDrawing();
@@ -79,32 +108,33 @@ int main() {
             break;
         }
         case menu::MenuBarAction::NEW: {
-            if (!menuFileDialog.isOpened()) {
+            if (!ImGuiFileDialog::Instance()->isOpened()) {
                 IGFD::FileDialogConfig config;
                 config.path = ".";
-                menuFileDialog.openDialog("ChooseNewProjectDir",
-                                          "Choose Project Directory", NULL,
-                                          config);
+                ImGuiFileDialog::Instance()->openDialog(
+                    "ChooseNewProjectDir", "Choose Project Directory", NULL,
+                    config);
             }
             break;
         }
         case menu::MenuBarAction::OPEN: {
-            if (!menuFileDialog.isOpened()) {
+            if (!ImGuiFileDialog::Instance()->isOpened()) {
                 IGFD::FileDialogConfig config;
                 config.path = ".";
-                menuFileDialog.openDialog("ChooseOpenProjectDir",
-                                          "Choose Project Directory", NULL,
-                                          config);
+                ImGuiFileDialog::Instance()->openDialog(
+                    "ChooseOpenProjectDir", "Choose Project Directory", NULL,
+                    config);
             }
             break;
         }
         case menu::MenuBarAction::SAVE: {
-            if (!menuFileDialog.isOpened() && hierarchyViewModel) {
+            if (!ImGuiFileDialog::Instance()->isOpened() &&
+                hierarchyViewModel) {
                 IGFD::FileDialogConfig config;
                 config.path = ".";
-                menuFileDialog.openDialog("ChooseSaveProjectDir",
-                                          "Choose Project Directory", NULL,
-                                          config);
+                ImGuiFileDialog::Instance()->openDialog(
+                    "ChooseSaveProjectDir", "Choose Project Directory", NULL,
+                    config);
             }
             break;
         }
@@ -113,9 +143,10 @@ int main() {
             break;
         }
 
-        if (menuFileDialog.display("ChooseNewProjectDir")) {
-            if (menuFileDialog.isOk()) {
-                std::string filePath = menuFileDialog.getCurrentPath();
+        if (ImGuiFileDialog::Instance()->display("ChooseNewProjectDir")) {
+            if (ImGuiFileDialog::Instance()->isOk()) {
+                std::string filePath =
+                    ImGuiFileDialog::Instance()->getCurrentPath();
                 std::filesystem::path root_path(filePath);
 
                 auto expected_repo =
@@ -131,10 +162,12 @@ int main() {
             }
 
             // close
-            menuFileDialog.close();
-        } else if (menuFileDialog.display("ChooseOpenProjectDir")) {
-            if (menuFileDialog.isOk()) {
-                std::string filePath = menuFileDialog.getCurrentPath();
+            ImGuiFileDialog::Instance()->close();
+        } else if (ImGuiFileDialog::Instance()->display(
+                       "ChooseOpenProjectDir")) {
+            if (ImGuiFileDialog::Instance()->isOk()) {
+                std::string filePath =
+                    ImGuiFileDialog::Instance()->getCurrentPath();
                 std::filesystem::path root_path(filePath);
 
                 auto expected_repo =
@@ -150,10 +183,12 @@ int main() {
             }
 
             // close
-            menuFileDialog.close();
-        } else if (menuFileDialog.display("ChooseSaveProjectDir")) {
-            if (menuFileDialog.isOk() && hierarchyViewModel) {
-                std::string filePath = menuFileDialog.getCurrentPath();
+            ImGuiFileDialog::Instance()->close();
+        } else if (ImGuiFileDialog::Instance()->display(
+                       "ChooseSaveProjectDir")) {
+            if (ImGuiFileDialog::Instance()->isOk() && hierarchyViewModel) {
+                std::string filePath =
+                    ImGuiFileDialog::Instance()->getCurrentPath();
                 std::filesystem::path root_path(filePath);
 
                 auto expected_write =
@@ -166,7 +201,39 @@ int main() {
             }
 
             // close
-            menuFileDialog.close();
+            ImGuiFileDialog::Instance()->close();
+        } else if (ImGuiFileDialog::Instance()->display("ChooseImageFile")) {
+            if (ImGuiFileDialog::Instance()->isOk()) {
+                std::string filePath =
+                    ImGuiFileDialog::Instance()->getFilePathName();
+                std::filesystem::path image_path(filePath);
+
+                if (pendingTextureId) {
+                    hierarchy::HierarchyItem *textureEntity =
+                        hierarchyViewModel->FindEntity(*pendingTextureId);
+
+                    if (textureEntity != nullptr) {
+                        if (auto *texture =
+                                std::get_if<entity::TextureProperties>(
+                                    &textureEntity->properties)) {
+                            auto expected_bytes = readFile(image_path);
+                            if (!expected_bytes) {
+                                // TODO: User frienly error output
+                                std::cout << expected_bytes.error()
+                                          << std::endl;
+                            } else {
+                                texture->image = entity::ImageData{
+                                    image_path.extension(),
+                                    std::move(*expected_bytes)};
+                            }
+                        }
+                    }
+                }
+            }
+
+            pendingTextureId.reset();
+            // close
+            ImGuiFileDialog::Instance()->close();
         }
 
         if (hierarchyViewModel) {
@@ -198,9 +265,9 @@ int main() {
 
             ImGui::SameLine(0.0f, spacing);
 
-            inspector::DrawInspectorPanel(inspectorWidth, panelHeight,
-                                          *hierarchyViewModel,
-                                          pendingWaypointPathId);
+            inspector::DrawInspectorPanel(
+                inspectorWidth, panelHeight, *hierarchyViewModel,
+                pendingWaypointPathId, pendingTextureId);
 
             if (clickedPosition && pendingWaypointPathId) {
                 hierarchy::HierarchyItem *pathEntity =
