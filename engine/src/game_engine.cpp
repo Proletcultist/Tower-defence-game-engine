@@ -1,8 +1,12 @@
 #include "engine/game_engine.h"
 
 #include <algorithm>
+#include <exception>
+#include <filesystem>
+#include <optional>
 
 #include "engine/game_size.h"
+#include "engine/project_loader.h"
 #include "engine/test_level.h"
 #include "raylib.h"
 #include "renderer/renderer.h"
@@ -13,14 +17,14 @@ constexpr int windowWidth = 1280;
 constexpr int windowHeight = 720;
 constexpr int targetFps = 60;
 
-int GameEngine::run() {
+int GameEngine::run(const char *projectPath) {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(windowWidth, windowHeight, windowTitle);
     if (!IsWindowReady())
         return 1;
 
     SetTargetFPS(targetFps);
-    SetWindowMinSize(gameWidth, gameHeight);
+    SetWindowMinSize(800, 450);
 
     const auto target = LoadRenderTexture(gameWidth, gameHeight);
     if (!IsRenderTextureValid(target)) {
@@ -30,11 +34,36 @@ int GameEngine::run() {
 
     SetTextureFilter(target.texture, TEXTURE_FILTER_BILINEAR);
 
+    std::optional<ProjectLoader> project;
     static Texture texture;
-    texture = LoadTestTowerTexture();
 
-    LoadTestLevel(state_, &texture);
     GameState &game = state_.getGameState();
+
+    try {
+        if (projectPath) {
+            auto folder = std::filesystem::absolute(projectPath);
+
+            if (folder.filename() == "project.tdg")
+                folder = folder.parent_path();
+
+            const auto &firstWave = project.emplace().load(folder, game);
+            waves_.setFirstWave(firstWave);
+        } else {
+            texture = LoadTestTowerTexture();
+
+            LoadTestLevel(state_, &texture);
+            waves_.setFirstWave(GetFirstTestWave());
+        }
+    } catch (const std::exception &error) {
+        TraceLog(LOG_ERROR, "%s", error.what());
+
+        project.reset();
+        UnloadRenderTexture(target);
+        CloseWindow();
+
+        return 1;
+    }
+
     abilityPanel_.setAbilities(game, controller_);
     controlPanel_.updateSpeedDisplay(game.getGameSpeedMultiplier());
 
@@ -93,8 +122,12 @@ int GameEngine::run() {
     towerViews_.clear();
 
     UnloadRenderTexture(target);
-    UnloadTexture(texture.image);
-    texture = {};
+    project.reset();
+
+    if (texture.image.id != 0) {
+        UnloadTexture(texture.image);
+        texture = {};
+    }
 
     CloseWindow();
     return 0;
@@ -195,7 +228,7 @@ void GameEngine::draw(RenderTexture2D target) const {
     const auto *wave = game.getCurrentWave();
 
     if (!wave)
-        wave = &GetFirstTestWave();
+        wave = waves_.nextWave();
 
     renderer::RenderData scene;
 
