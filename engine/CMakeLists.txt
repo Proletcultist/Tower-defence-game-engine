@@ -26,6 +26,7 @@ target_sources(tdg-engine
         src/movement_system.cpp
         src/combat_system.cpp
         src/ability_panel.cpp
+        src/project_loader.cpp
 )
 
 target_include_directories(tdg-engine
