@@ -1,13 +1,19 @@
 #include "editor/map_view.h"
-
 #include "editor/map_coordinates.h"
+#include "editor/hierarchy_view_model.h"
+#include "editor/entity_properties.h"
+#include "renderer/renderer.h"
 
+#include "raylib.h"
+#include "rlImGui.h"
 #include "imgui.h"
 
 #include <cstdio>
 #include <string>
 #include <utility>
 #include <vector>
+#include <optional>
+#include <variant>
 
 namespace map_view {
 namespace {
@@ -67,10 +73,104 @@ void DrawWaypoints(ImDrawList *drawList, ImVec2 mapOrigin,
         drawList->AddCircleFilled(point, 6.0f, markerColor, 20);
     }
 }
+
+static std::optional<renderer::TowerData>
+editorTowerSpotToRenderData(const hierarchy::HierarchyItem &entity) {
+
+    if (!std::holds_alternative<entity::TowerSpotProperties>(entity.properties)) {
+        return std::nullopt;
+    }
+    const entity::TowerSpotProperties &props = std::get<entity::TowerSpotProperties>(entity.properties);
+
+    Vector2 pos = {(float) props.x, (float) props.y};
+    return renderer::TowerData{
+        pos, false, Texture2D{}
+    };
+}
+
+static std::optional<std::reference_wrapper<const renderer::Path>>
+editorPathToRenderData(const hierarchy::HierarchyItem &entity) {
+    if (!std::holds_alternative<entity::EnemyPathProperties>(entity.properties)) {
+        return std::nullopt;
+    }
+    const entity::EnemyPathProperties &props = std::get<entity::EnemyPathProperties>(entity.properties);
+
+    return props.waypoints;
+}
+
+static std::optional<renderer::RenderData> 
+hierarchyToRenderData(const hierarchy::HierarchyViewModel &hier) {
+    renderer::RenderData scene;
+
+    const hierarchy::LevelNode *levelNode = hier.GetOpenLevelRoot();
+    if (levelNode == nullptr) {
+        return std::nullopt;
+    }
+
+    const hierarchy::HierarchyItem *levelEntity = hier.FindEntity(levelNode->entityId);
+    if (levelEntity == nullptr) {
+        return std::nullopt;
+    } else if (!std::holds_alternative<entity::LevelProperties>(levelEntity->properties)) {
+        return std::nullopt;
+    }
+
+    const entity::LevelProperties &levelProps = std::get<entity::LevelProperties>(levelEntity->properties);
+    if (!levelProps.gameMap) {
+        return std::nullopt;
+    }
+
+    const hierarchy::HierarchyItem *mapEntity = hier.FindEntity(*levelProps.gameMap);
+    if (mapEntity == nullptr) {
+        return std::nullopt;
+    } else if (!std::holds_alternative<entity::GameMapProperties>(mapEntity->properties)) {
+        return std::nullopt;
+    }
+
+    const entity::GameMapProperties &mapProps = std::get<entity::GameMapProperties>(mapEntity->properties);
+
+    scene.paths.reserve(mapProps.paths.size());
+    scene.towers.reserve(mapProps.spots.size());
+
+    for (entity::EntityId id : mapProps.paths) {
+        const hierarchy::HierarchyItem *entity = hier.FindEntity(id);
+        if (entity == nullptr) {
+            continue;
+        }
+
+        std::optional<std::reference_wrapper<const renderer::Path>> renderData = editorPathToRenderData(*entity);
+        if (renderData) {
+            scene.paths.emplace_back(*renderData);
+        }
+    }
+
+    for (entity::EntityId id : mapProps.spots) {
+        const hierarchy::HierarchyItem *entity = hier.FindEntity(id);
+        if (entity == nullptr) {
+            continue;
+        }
+
+        std::optional<renderer::TowerData> renderData = editorTowerSpotToRenderData(*entity);
+        if (renderData) {
+            scene.towers.emplace_back(*renderData);
+        }
+    }
+
+    return scene;
+}
+
+
 } // namespace
+
+void DrawGamePreview(RenderTexture2D target, const hierarchy::HierarchyViewModel &hier) {
+    std::optional<renderer::RenderData> renderData = hierarchyToRenderData(hier);
+    if (renderData) {
+        renderer::Renderer::drawScene(*renderData, target);
+    }
+}
 
 std::optional<Vector2>
 DrawMapView(float width, float height,
+            const RenderTexture2D &gamePreviewTexture,
             const std::vector<std::pair<double, double>> *waypoints,
             bool isPlacingWaypoint) {
     ImGui::BeginChild("MapView", ImVec2(width, height), true);
@@ -86,16 +186,24 @@ DrawMapView(float width, float height,
     ImDrawList *drawList = ImGui::GetWindowDrawList();
     drawList->PushClipRect(canvasOrigin, canvasEnd, true);
 
-    drawList->AddRectFilled(canvasOrigin, canvasEnd,
-                            IM_COL32(145, 205, 145, 255));
+    // We need to do vertical flip, of the render texture, so it is drawed correctly
+    const Rectangle sourceRect{
+        0.0f,
+        0.0f,
+        static_cast<float>(gamePreviewTexture.texture.width),
+        -static_cast<float>(gamePreviewTexture.texture.height)
+    };
+
+    rlImGuiImageRect(&gamePreviewTexture.texture,
+                     static_cast<int>(canvasSize.x),
+                     static_cast<int>(canvasSize.y),
+                     sourceRect);
 
     DrawGrid(drawList, canvasOrigin, canvasSize);
 
     if (waypoints != nullptr) {
         DrawWaypoints(drawList, canvasOrigin, *waypoints);
     }
-
-    ImGui::Dummy(canvasSize);
 
     std::optional<Vector2> hoveredPosition;
 

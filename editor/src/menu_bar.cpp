@@ -141,7 +141,6 @@ MenuBarAction DrawMenuBar(Theme &currentTheme, float &fontScale) {
             currentTheme == Theme::Light ? Theme::Dark : Theme::Light;
 
         ApplyTheme(currentTheme);
-        ImGui::GetStyle().ScaleAllSizes(fontScale);
     }
 
     ImGui::EndMainMenuBar();
