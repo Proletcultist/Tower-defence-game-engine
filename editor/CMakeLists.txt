@@ -7,6 +7,7 @@ target_link_libraries(tdg-editor
         rlimgui
         ImGuiFileDialog
         libgamerepo
+        renderer
 )
 target_sources(tdg-editor
     PRIVATE
@@ -22,6 +23,7 @@ target_sources(tdg-editor
         src/inspector_reference_widgets.cpp
         src/map_coordinates.cpp
         src/repository_mapping.cpp
+        src/hierarchy_relationships.cpp
 
         include/editor/menu_bar.h
         include/editor/hierarchy_panel.h
@@ -36,6 +38,7 @@ target_sources(tdg-editor
         include/editor/inspector_reference_widgets.h
         include/editor/map_coordinates.h
         include/editor/repository_mapping.h
+        include/editor/hierarchy_relationships.h
 )
 
 target_include_directories(tdg-editor

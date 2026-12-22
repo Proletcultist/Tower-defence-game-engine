@@ -2,6 +2,7 @@
 
 #include "editor/inspector_reference_widgets.h"
 
+#include "ImGuiFileDialog.h"
 #include "imgui.h"
 
 #include <cstdint>
@@ -12,8 +13,8 @@
 namespace inspector::map_properties {
 namespace {
 void DrawTiles(std::vector<std::vector<std::optional<entity::EntityId>>> &tiles,
-               uint32_t height, uint32_t width,
-               const hierarchy::HierarchyViewModel &viewModel) {
+               uint32_t height, uint32_t width, entity::EntityId backgroundId,
+               hierarchy::HierarchyViewModel &viewModel) {
     tiles.resize(height);
 
     for (auto &row : tiles) {
@@ -33,9 +34,15 @@ void DrawTiles(std::vector<std::vector<std::optional<entity::EntityId>>> &tiles,
             for (std::size_t column = 0; column < tiles[row].size(); ++column) {
                 ImGui::PushID(static_cast<int>(column));
 
-                widgets::DrawEntityReference("Texture", tiles[row][column],
-                                             entity::EntityType::Texture,
-                                             viewModel);
+                const std::optional<entity::EntityId> previousTextureId =
+                    tiles[row][column];
+
+                if (widgets::DrawEntityReference("Texture", tiles[row][column],
+                                                 entity::EntityType::Texture,
+                                                 viewModel)) {
+                    viewModel.SyncGameMapBackgroundTileTexture(
+                        backgroundId, previousTextureId, tiles[row][column]);
+                }
 
                 ImGui::PopID();
             }
@@ -52,12 +59,13 @@ void DrawTiles(std::vector<std::vector<std::optional<entity::EntityId>>> &tiles,
 
 void DrawGameMapBackgroundProperties(
     entity::GameMapBackgroundProperties &properties,
-    const hierarchy::HierarchyViewModel &viewModel) {
+    entity::EntityId backgroundId, hierarchy::HierarchyViewModel &viewModel) {
     widgets::DrawDouble("Cell size", properties.cellSize);
     widgets::DrawUnsigned("Height", properties.height);
     widgets::DrawUnsigned("Width", properties.width);
 
-    DrawTiles(properties.tiles, properties.height, properties.width, viewModel);
+    DrawTiles(properties.tiles, properties.height, properties.width,
+              backgroundId, viewModel);
 }
 
 void DrawGameMapProperties(entity::GameMapProperties &properties,
@@ -73,9 +81,25 @@ void DrawGameMapProperties(entity::GameMapProperties &properties,
                                      entity::EntityType::EnemyPath, viewModel);
 }
 
-void DrawTextureProperties(entity::TextureProperties &properties) {
-    // TODO: draw a button for choosing a file
-    // widgets::DrawTextInput("Image path", properties.imagePath);
+void DrawTextureProperties(entity::TextureProperties &properties,
+                           entity::EntityId textureId,
+                           std::optional<entity::EntityId> &pendingTextureId) {
+    if (properties.image) {
+        ImGui::TextUnformatted("Image loaded");
+    } else {
+        ImGui::TextUnformatted("No image");
+    }
+
+    if (ImGui::Button("Load file")) {
+        if (!ImGuiFileDialog::Instance()->isOpened()) {
+            IGFD::FileDialogConfig config;
+            config.path = ".";
+            ImGuiFileDialog::Instance()->openDialog(
+                "ChooseImageFile", "Choose image file", ".png,.jpg,.jpeg,.bmp",
+                config);
+            pendingTextureId = textureId;
+        }
+    }
 }
 
 void DrawLevelProperties(entity::LevelProperties &properties,

@@ -2,21 +2,33 @@
 
 #include <algorithm>
 
+#include "engine/game_size.h"
 #include "engine/test_level.h"
 #include "raylib.h"
+#include "renderer/renderer.h"
 
 namespace engine {
 constexpr const char *windowTitle = "Tower Defence Engine";
-constexpr int windowWidth = 800;
-constexpr int windowHeight = 450;
+constexpr int windowWidth = 1280;
+constexpr int windowHeight = 720;
 constexpr int targetFps = 60;
 
 int GameEngine::run() {
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(windowWidth, windowHeight, windowTitle);
     if (!IsWindowReady())
         return 1;
 
     SetTargetFPS(targetFps);
+    SetWindowMinSize(gameWidth, gameHeight);
+
+    const auto target = LoadRenderTexture(gameWidth, gameHeight);
+    if (!IsRenderTextureValid(target)) {
+        CloseWindow();
+        return 1;
+    }
+
+    SetTextureFilter(target.texture, TEXTURE_FILTER_BILINEAR);
 
     static Texture texture;
     texture = LoadTestTowerTexture();
@@ -39,15 +51,39 @@ int GameEngine::run() {
     refreshHud();
 
     while (!WindowShouldClose()) {
+        const int width = GetScreenWidth();
+        const int height = GetScreenHeight();
+
+        const float scale = std::min(static_cast<float>(width) / gameWidth,
+                                     static_cast<float>(height) / gameHeight);
+
+        if (scale <= 0.0f) {
+            BeginDrawing();
+            EndDrawing();
+            continue;
+        }
+
+        const int offsetX = static_cast<int>((width - gameWidth * scale) / 2);
+        const int offsetY = static_cast<int>((height - gameHeight * scale) / 2);
+
+        SetMouseOffset(-offsetX, -offsetY);
+        SetMouseScale(1.0f / scale, 1.0f / scale);
+
         handleInput();
 
         const float speed =
             static_cast<float>(state_.getGameState().getGameSpeedMultiplier());
         update(GetFrameTime() * speed);
 
+        draw(target);
+
         BeginDrawing();
         ClearBackground(RAYWHITE);
-        draw();
+        DrawTexturePro(target.texture, {0, 0, gameWidth, -gameHeight},
+                       {static_cast<float>(offsetX),
+                        static_cast<float>(offsetY), gameWidth * scale,
+                        gameHeight * scale},
+                       {0, 0}, 0.0f, WHITE);
         EndDrawing();
     }
 
@@ -56,6 +92,7 @@ int GameEngine::run() {
     mapView_.cancelTargeting();
     towerViews_.clear();
 
+    UnloadRenderTexture(target);
     UnloadTexture(texture.image);
     texture = {};
 
@@ -153,46 +190,37 @@ void GameEngine::update(float deltaTime) {
         view.refresh();
 }
 
-void GameEngine::draw() const {
+void GameEngine::draw(RenderTexture2D target) const {
     const auto &game = state_.getGameState();
     const auto *wave = game.getCurrentWave();
 
     if (!wave)
         wave = &GetFirstTestWave();
 
+    renderer::RenderData scene;
+
+    scene.paths.reserve(wave->paths.size());
+    scene.enemies.reserve(game.getEnemies().size());
+    scene.towers.reserve(towerViews_.size());
+    scene.projectiles.reserve(game.getProjectiles().size());
+
     for (const auto &lane : wave->paths) {
-        if (!lane.path || lane.path->waypoints.empty())
-            continue;
-
-        const auto &points = lane.path->waypoints;
-
-        for (std::size_t i = 1; i < points.size(); i++) {
-            const auto [x, y] = points[i - 1];
-            const auto [tx, ty] = points[i];
-
-            DrawLineEx({static_cast<float>(x), static_cast<float>(y)},
-                       {static_cast<float>(tx), static_cast<float>(ty)}, 10.0f,
-                       LIGHTGRAY);
-        }
-
-        const auto [x, y] = points.back();
-
-        DrawRectangle(static_cast<int>(x) - 15, static_cast<int>(y) - 15, 30,
-                      30, DARKBLUE);
+        if (lane.path)
+            scene.paths.emplace_back(lane.path->waypoints);
     }
 
-    for (const auto &enemy : game.getEnemies()) {
-        DrawCircle(static_cast<int>(enemy.state.x),
-                   static_cast<int>(enemy.state.y), 10.0f, RED);
-    }
+    for (const auto &enemy : game.getEnemies())
+        scene.enemies.emplace_back(enemy.state.x, enemy.state.y);
 
     for (const auto &view : towerViews_)
-        view.draw();
+        scene.towers.push_back(view.renderData());
 
-    for (const auto &projectile : game.getProjectiles()) {
-        DrawCircle(static_cast<int>(projectile->x),
-                   static_cast<int>(projectile->y), 5.0f, ORANGE);
-    }
+    for (const auto &projectile : game.getProjectiles())
+        scene.projectiles.emplace_back(projectile->x, projectile->y);
+
+    renderer::Renderer::drawScene(scene, target);
+
+    BeginTextureMode(target);
 
     hud_.draw();
     controlPanel_.draw();
@@ -204,11 +232,12 @@ void GameEngine::draw() const {
     if (game.getBaseHP() <= 0 || waves_.finished()) {
         const char *message = game.getBaseHP() <= 0 ? "Game Over" : "You Win";
 
-        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(),
-                      Fade(BLACK, 0.7f));
-        DrawText(message, (GetScreenWidth() - MeasureText(message, 40)) / 2,
-                 GetScreenHeight() / 2 - 20, 40, RAYWHITE);
+        DrawRectangle(0, 0, gameWidth, gameHeight, Fade(BLACK, 0.7f));
+        DrawText(message, (gameWidth - MeasureText(message, 40)) / 2,
+                 gameHeight / 2 - 20, 40, RAYWHITE);
     }
+
+    EndTextureMode();
 }
 
 void GameEngine::refreshHud() {

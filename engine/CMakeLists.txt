@@ -3,6 +3,7 @@ target_link_libraries(tdg-engine
     PRIVATE
         raylib
         libgamerepo
+        renderer
 )
 
 target_sources(tdg-engine

@@ -111,11 +111,6 @@ bool DrawEntityReference(const char *label,
         selectedId ? FindEntityName(viewModel, targetType, *selectedId)
                    : (allowNone ? "None" : "Select entity");
 
-    if (selectedId && !viewModel.IsInLevel(*selectedId)) {
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.65f, 0.0f, 1.0f));
-        ImGui::TextWrapped("Warning: entity must be in Level Tree");
-        ImGui::PopStyleColor();
-    }
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::PushID(label);
 
@@ -141,9 +136,6 @@ bool DrawEntityReference(const char *label,
 
     if (items != nullptr) {
         for (const hierarchy::HierarchyItem &item : *items) {
-            if (!viewModel.IsInLevel(item.id)) {
-                continue;
-            }
             ImGui::PushID(static_cast<int>(item.id));
 
             const bool isSelected = selectedId && *selectedId == item.id;

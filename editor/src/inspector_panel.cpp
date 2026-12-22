@@ -48,23 +48,27 @@ const char *GetEntityTypeName(entity::EntityType type) {
 
 void DrawProperties(entity::EntityProperties &properties,
                     entity::EntityId entityId,
-                    const hierarchy::HierarchyViewModel &viewModel,
-                    std::optional<entity::EntityId> &pendingWaypointPathId) {
+                    hierarchy::HierarchyViewModel &viewModel,
+                    std::optional<entity::EntityId> &pendingWaypointPathId,
+                    std::optional<entity::EntityId> &pendingTextureId) {
     std::visit(
-        [&viewModel, entityId, &pendingWaypointPathId](auto &value) {
+        [&viewModel, entityId, &pendingWaypointPathId,
+         &pendingTextureId](auto &value) {
             using T = std::decay_t<decltype(value)>;
+
             if constexpr (std::is_same_v<T, std::monostate>) {
                 ImGui::TextUnformatted("No editable properties.");
             } else if constexpr (std::is_same_v<
                                      T, entity::GameMapBackgroundProperties>) {
-                map_properties::DrawGameMapBackgroundProperties(value,
+                map_properties::DrawGameMapBackgroundProperties(value, entityId,
                                                                 viewModel);
             } else if constexpr (std::is_same_v<T, entity::LevelProperties>) {
                 map_properties::DrawLevelProperties(value, viewModel);
             } else if constexpr (std::is_same_v<T, entity::GameMapProperties>) {
                 map_properties::DrawGameMapProperties(value, viewModel);
             } else if constexpr (std::is_same_v<T, entity::TextureProperties>) {
-                map_properties::DrawTextureProperties(value);
+                map_properties::DrawTextureProperties(value, entityId,
+                                                      pendingTextureId);
             } else if constexpr (std::is_same_v<T,
                                                 entity::EnemyPathProperties>) {
                 map_properties::DrawEnemyPathProperties(value, entityId,
@@ -98,9 +102,10 @@ void DrawProperties(entity::EntityProperties &properties,
 }
 } // namespace
 
-void DrawInspectorPanel(
-    float width, float height, hierarchy::HierarchyViewModel &viewModel,
-    std::optional<entity::EntityId> &pendingWaypointPathId) {
+void DrawInspectorPanel(float width, float height,
+                        hierarchy::HierarchyViewModel &viewModel,
+                        std::optional<entity::EntityId> &pendingWaypointPathId,
+                        std::optional<entity::EntityId> &pendingTextureId) {
     ImGui::BeginChild("InspectorPanel", ImVec2(width, height), true);
 
     ImGui::TextUnformatted("PROPERTIES");
@@ -132,8 +137,8 @@ void DrawInspectorPanel(
     ImGui::Text("Type: %s", GetEntityTypeName(item->type));
     ImGui::Separator();
 
-    DrawProperties(item->properties, item->id, viewModel,
-                   pendingWaypointPathId);
+    DrawProperties(item->properties, item->id, viewModel, pendingWaypointPathId,
+                   pendingTextureId);
 
     ImGui::EndChild();
 }

@@ -41,6 +41,11 @@ typedef std::variant<DirectoryDoesntExist, FilesystemError, NotADirectory,
                      EntityRepositoryNotARegularFile>
     GameRepositoryReadingError;
 
+std::ostream& operator<<(std::ostream &os, const GameRepositoryCreationError &err);
+std::ostream& operator<<(std::ostream &os, const GameRepositoryReadingError &err);
+std::ostream& operator<<(std::ostream &os, const FilesystemError &err);
+
 } // namespace error
 } // namespace repository
 } // namespace libgamerepo
+

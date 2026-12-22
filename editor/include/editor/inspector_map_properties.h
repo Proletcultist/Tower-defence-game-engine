@@ -8,12 +8,14 @@
 namespace inspector::map_properties {
 void DrawGameMapBackgroundProperties(
     entity::GameMapBackgroundProperties &properties,
-    const hierarchy::HierarchyViewModel &viewModel);
+    entity::EntityId backgroundId, hierarchy::HierarchyViewModel &viewModel);
 
 void DrawGameMapProperties(entity::GameMapProperties &properties,
                            const hierarchy::HierarchyViewModel &viewModel);
 
-void DrawTextureProperties(entity::TextureProperties &properties);
+void DrawTextureProperties(entity::TextureProperties &properties,
+                           entity::EntityId textureId,
+                           std::optional<entity::EntityId> &pendingTextureId);
 
 void DrawLevelProperties(entity::LevelProperties &properties,
                          const hierarchy::HierarchyViewModel &viewModel);
