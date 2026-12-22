@@ -13,6 +13,7 @@
 #include "engine/tower_upgrade_menu.h"
 #include "engine/tower_view.h"
 #include "engine/wave_manager.h"
+#include "raylib.h"
 
 namespace engine {
 class GameEngine {
@@ -22,7 +23,7 @@ class GameEngine {
   private:
     void handleInput();
     void update(float deltaTime);
-    void draw() const;
+    void draw(RenderTexture2D target) const;
     void refreshHud();
 
     EngineState state_;
