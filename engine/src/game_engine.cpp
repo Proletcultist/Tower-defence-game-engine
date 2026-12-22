@@ -5,9 +5,11 @@
 #include <filesystem>
 #include <optional>
 
+#include "engine/damage_type.h"
 #include "engine/game_size.h"
 #include "engine/project_loader.h"
 #include "engine/test_level.h"
+#include "engine/texture.h"
 #include "raylib.h"
 #include "renderer/renderer.h"
 
@@ -242,14 +244,23 @@ void GameEngine::draw(RenderTexture2D target) const {
             scene.paths.emplace_back(lane.path->waypoints);
     }
 
-    for (const auto &enemy : game.getEnemies())
-        scene.enemies.emplace_back(enemy.state.x, enemy.state.y);
+    for (const auto &enemy : game.getEnemies()) {
+        const auto *texture = enemy.getType().texture;
+
+        scene.enemies.push_back({enemy.state.x, enemy.state.y,
+                                 texture ? texture->image : Texture2D{}});
+    }
 
     for (const auto &view : towerViews_)
         scene.towers.push_back(view.renderData());
 
-    for (const auto &projectile : game.getProjectiles())
-        scene.projectiles.emplace_back(projectile->x, projectile->y);
+    for (const auto &projectile : game.getProjectiles()) {
+        const auto *type = projectile->damageType;
+        const auto *texture = type ? type->texture : nullptr;
+
+        scene.projectiles.push_back({projectile->x, projectile->y,
+                                     texture ? texture->image : Texture2D{}});
+    }
 
     renderer::Renderer::drawScene(scene, target);
 

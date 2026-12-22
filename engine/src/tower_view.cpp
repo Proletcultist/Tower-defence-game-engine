@@ -29,12 +29,11 @@ bool TowerView::handleInput() const {
 }
 
 renderer::TowerData TowerView::renderData() const noexcept {
-    if (!displayedTowerType_)
-        return {position_, false, {}};
+    const auto *texture = displayedTowerType_ ? displayedTowerType_->texture
+                                              : towerSpot_.getTexture();
 
-    const auto *texture = displayedTowerType_->texture;
-
-    return {position_, true, texture ? texture->image : Texture2D{}};
+    return {position_, displayedTowerType_ != nullptr,
+            texture ? texture->image : Texture2D{}};
 }
 
 void TowerView::openActionsMenu() const {
