@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "engine/game_size.h"
 #include "engine/player_input_controller.h"
 #include "libgamerepo/entity/subtype/ability.h"
 
@@ -13,22 +14,19 @@ constexpr float buttonWidth = 116.0f;
 constexpr float buttonHeight = 34.0f;
 
 Rectangle buttonBounds(std::size_t distanceFromRight) {
-    return {GetScreenWidth() - distanceFromRight * (buttonWidth + margin),
-            GetScreenHeight() - buttonHeight - margin, buttonWidth,
-            buttonHeight};
+    return {gameWidth - distanceFromRight * (buttonWidth + margin),
+            gameHeight - buttonHeight - margin, buttonWidth, buttonHeight};
 }
 
 Rectangle mapBounds() {
     constexpr float hudHeight = 80.0f;
     constexpr float footerHeight = buttonHeight + 2 * margin;
-    return {0.0f, hudHeight, static_cast<float>(GetScreenWidth()),
-            GetScreenHeight() - hudHeight - footerHeight};
+    return {0.0f, hudHeight, static_cast<float>(gameWidth),
+            gameHeight - hudHeight - footerHeight};
 }
-}
+} // namespace
 
-void AbilityButtonView::useAbility() {
-    controller_.triggerAbility(ability_);
-}
+void AbilityButtonView::useAbility() { controller_.triggerAbility(ability_); }
 
 void AbilityButtonView::update() noexcept {
     displayedCooldown_ = ability_.getCooldownTimer();
@@ -78,9 +76,11 @@ void AbilityPanel::setAbilities(GameState &game,
 }
 
 AbilityButtonView *AbilityPanel::getButton(const EngineAbility &ability) {
-    const auto button = std::find_if(
-        abilityButtons_.begin(), abilityButtons_.end(),
-        [&ability](const auto &view) { return &view.getAbility() == &ability; });
+    const auto button =
+        std::find_if(abilityButtons_.begin(), abilityButtons_.end(),
+                     [&ability](const auto &view) {
+                         return &view.getAbility() == &ability;
+                     });
     return button == abilityButtons_.end() ? nullptr : &*button;
 }
 
@@ -161,7 +161,7 @@ void GameMapView::drawTargeting() const {
         DrawCircleLinesV(mouse, EngineAbility::damageTargetRadius, MAROON);
         DrawCircleV(mouse, 2.0f, MAROON);
     }
-    DrawText("Select a target  |  Right-click to cancel", 10,
-             GetScreenHeight() - 34, 16, DARKGRAY);
+    DrawText("Select a target  |  Right-click to cancel", 10, gameHeight - 34,
+             16, DARKGRAY);
 }
-}
+} // namespace engine
