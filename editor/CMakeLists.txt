@@ -7,6 +7,7 @@ target_link_libraries(tdg-editor
         rlimgui
         ImGuiFileDialog
         libgamerepo
+        renderer
 )
 target_sources(tdg-editor
     PRIVATE

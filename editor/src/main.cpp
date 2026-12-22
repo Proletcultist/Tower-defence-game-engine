@@ -75,7 +75,23 @@ int main() {
 
     std::optional<std::string> errorMessage;
 
+    // Some default size that will be changed once we now the actual size of the window
+    int desiredMapWidth = 800;
+    int desiredMapHeight = 600;
+    RenderTexture2D mapPreviewTarget = LoadRenderTexture(desiredMapWidth, desiredMapHeight);
+
     while (!WindowShouldClose()) {
+        // Resize the render texture
+        if (desiredMapWidth > 0 && desiredMapHeight > 0 &&
+            (mapPreviewTarget.texture.width != desiredMapWidth ||
+             mapPreviewTarget.texture.height != desiredMapHeight)) {
+            UnloadRenderTexture(mapPreviewTarget);
+            mapPreviewTarget = LoadRenderTexture(desiredMapWidth, desiredMapHeight);
+        }
+        if (hierarchyViewModel) {
+            map_view::DrawGamePreview(mapPreviewTarget, *hierarchyViewModel);
+        }
+
         BeginDrawing();
         ClearBackground(DARKGRAY);
 
@@ -291,8 +307,15 @@ int main() {
                     }
                 }
             }
+
+            // Change desired map width and height accroding to actual size (will be applied on the next frame
+            desiredMapWidth = static_cast<int>(mapWidth);
+            desiredMapHeight = static_cast<int>(panelHeight);
+
             const std::optional<Vector2> clickedPosition =
-                map_view::DrawMapView(mapWidth, panelHeight, selectedWaypoints,
+                map_view::DrawMapView(mapWidth, panelHeight, 
+                                      mapPreviewTarget,
+                                      selectedWaypoints,
                                       pendingWaypointPathId.has_value());
 
             ImGui::SameLine(0.0f, spacing);
