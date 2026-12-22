@@ -35,6 +35,7 @@ int GameEngine::run() {
 
     LoadTestLevel(state_, &texture);
     GameState &game = state_.getGameState();
+    abilityPanel_.setAbilities(game, controller_);
     controlPanel_.updateSpeedDisplay(game.getGameSpeedMultiplier());
 
     towerViews_.reserve(game.getTowerSpots().size());
@@ -88,6 +89,7 @@ int GameEngine::run() {
 
     actionsMenu_.close();
     upgradeMenu_.close();
+    mapView_.cancelTargeting();
     towerViews_.clear();
 
     UnloadRenderTexture(target);
@@ -142,6 +144,9 @@ void GameEngine::handleInput() {
     if (controlPanel_.handleInput())
         return;
 
+    if (abilityPanel_.handleInput() || mapView_.handleInput())
+        return;
+
     for (const auto &view : towerViews_) {
         if (view.handleInput())
             break;
@@ -149,12 +154,17 @@ void GameEngine::handleInput() {
 }
 
 void GameEngine::update(float deltaTime) {
-    if (state_.getGameState().getBaseHP() <= 0 || waves_.finished())
+    auto &game = state_.getGameState();
+    if (game.getBaseHP() <= 0 || waves_.finished()) {
+        mapView_.cancelTargeting();
+        refreshHud();
         return;
+    }
 
-    while (deltaTime > 0 && state_.getGameState().getBaseHP() > 0) {
+    while (deltaTime > 0 && game.getBaseHP() > 0) {
         const float step = std::min(deltaTime, 1.0f / 60);
 
+        game.updateAbilityCooldowns(step);
         combat_.processAttacks(step);
         combat_.updateEffects(step);
         movement_.moveEnemies(step);
@@ -170,7 +180,11 @@ void GameEngine::update(float deltaTime) {
     else
         controlPanel_.disableNextWaveButton();
 
+    if (!waves_.isWaveActive() || game.getBaseHP() <= 0)
+        mapView_.cancelTargeting();
+
     refreshHud();
+    abilityPanel_.update();
 
     for (auto &view : towerViews_)
         view.refresh();
@@ -210,6 +224,8 @@ void GameEngine::draw(RenderTexture2D target) const {
 
     hud_.draw();
     controlPanel_.draw();
+    abilityPanel_.displayAbilities();
+    mapView_.drawTargeting();
     actionsMenu_.draw();
     upgradeMenu_.draw();
 

@@ -1,18 +1,18 @@
 #include "engine/wave_manager.h"
 
 namespace engine {
-bool WaveManager::canStart() const {
+bool WaveManager::isWaveActive() const {
     const auto *wave = game_.getCurrentWave();
+    return wave && (elapsed_ < wave->duration || !game_.getEnemies().empty());
+}
 
+bool WaveManager::canStart() const {
     return next_ && game_.getBaseHP() > 0 && game_.getEnemies().empty() &&
-           (!wave || elapsed_ >= wave->duration);
+           !isWaveActive();
 }
 
 bool WaveManager::finished() const {
-    const auto *wave = game_.getCurrentWave();
-
-    return wave && !next_ && elapsed_ >= wave->duration &&
-           game_.getEnemies().empty();
+    return game_.getCurrentWave() && !next_ && !isWaveActive();
 }
 
 void WaveManager::startNextWave() {
@@ -30,7 +30,6 @@ void WaveManager::startNextWave() {
     updateSpawns(0.0);
 }
 
-// ughhhhhhhhhh
 void WaveManager::updateSpawns(double deltaTime) {
     const auto *wave = game_.getCurrentWave();
 
