@@ -54,7 +54,7 @@ void DrawTowerTypeProperties(entity::TowerTypeProperties &properties,
     widgets::DrawUnsigned("Sell price", properties.sellPrice);
 
     widgets::DrawEntityReferencePairs("Promotions", properties.promotions,
-                                      "Required level",
+                                      "Price",
                                       entity::EntityType::TowerType, viewModel);
 }
 

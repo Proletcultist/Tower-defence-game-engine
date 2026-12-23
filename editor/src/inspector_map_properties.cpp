@@ -104,6 +104,7 @@ void DrawTextureProperties(entity::TextureProperties &properties,
 
 void DrawLevelProperties(entity::LevelProperties &properties,
                          const hierarchy::HierarchyViewModel &viewModel) {
+    widgets::DrawUnsigned("InitialPlayerMoney", properties.initialPlayerMoney);
     widgets::DrawUnsigned("InitialPlayerHPs", properties.initialPlayerHPs);
 
     widgets::DrawEntityReference("GameMap", properties.gameMap,

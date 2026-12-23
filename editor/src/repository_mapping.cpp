@@ -58,6 +58,7 @@ static entity::Entity repoEntityToEditorEntity(
             entity::EntityType::Level,
             ent->getMetadata().getName(),
             entity::LevelProperties{
+                ent->getInitialPlayerMoney(),
                 ent->getInitialPlayerHPs(),
                 gameMap,
                 abilities,
@@ -437,6 +438,7 @@ editorEntityToRepoEntity(const entity::Entity &raw_ent) {
 
         return std::make_unique<libgamerepo::entity::subtype::GameLevel>(
             libgamerepo::entity::subtype::GameLevel(raw_ent.id, raw_ent.name,
+                                                    props.initialPlayerMoney,
                                                     props.initialPlayerHPs,
                                                     gameMap, abilities, waves));
     }

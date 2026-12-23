@@ -24,6 +24,7 @@ class GameLevel : public Entity {
     friend class Entity;
 
   private:
+    const uint32_t initialPlayerMoney;
     const uint32_t initialPlayerHPs;
     const std::optional<IncludeEntityRelationship<GameMap>> gameMap;
     const std::vector<IncludeEntityRelationship<Ability>> abilities;
@@ -52,17 +53,19 @@ class GameLevel : public Entity {
     }
 
   public:
-    GameLevel(uint32_t id, std::string name, uint32_t initialPlayerHPs,
+    GameLevel(uint32_t id, std::string name, uint32_t initialPlayerMoney, uint32_t initialPlayerHPs,
               std::optional<IncludeEntityRelationship<GameMap>> gameMap,
               std::vector<IncludeEntityRelationship<Ability>> abilities,
               std::vector<IncludeEntityRelationship<EnemyWave>> waves)
         : Entity(entity::EntityMetadata(id, EntityType::GameLevel,
                                         std::move(name))),
+          initialPlayerMoney(initialPlayerMoney),
           initialPlayerHPs(initialPlayerHPs), gameMap(gameMap),
           abilities(std::move(abilities)), waves(std::move(waves)) {}
     GameLevel(uint32_t id)
-        : GameLevel(id, "GameLevel", 100, std::nullopt, {}, {}) {}
+        : GameLevel(id, "GameLevel", 0, 100, std::nullopt, {}, {}) {}
 
+    uint32_t getInitialPlayerMoney() const { return initialPlayerMoney; }
     uint32_t getInitialPlayerHPs() const { return initialPlayerHPs; }
     std::optional<IncludeEntityRelationship<GameMap>> getGameMap() const {
         return gameMap;

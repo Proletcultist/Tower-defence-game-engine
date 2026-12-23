@@ -18,6 +18,8 @@ bsoncxx::document::value
 entity::subtype::GameLevel::getPropertiesAsBson() const {
     using bsoncxx::builder::basic::kvp;
 
+    bsoncxx::types::b_int32 initialPlayerMoney{
+        std::bit_cast<int32_t>(getInitialPlayerMoney())};
     bsoncxx::types::b_int32 initialPlayerHPs{
         std::bit_cast<int32_t>(getInitialPlayerHPs())};
     bsoncxx::types::bson_value::value gameMap =
@@ -40,6 +42,7 @@ entity::subtype::GameLevel::getPropertiesAsBson() const {
     bsoncxx::array::value waves = waves_builder.extract();
 
     return bsoncxx::builder::basic::make_document(
+        kvp("initial_player_money", initialPlayerMoney),
         kvp("initial_player_hps", initialPlayerHPs), kvp("game_map", gameMap),
         kvp("abilities", abilities), kvp("waves", waves));
 }
@@ -48,6 +51,17 @@ std::expected<std::unique_ptr<entity::subtype::GameLevel>,
               entity::error::EntityDeserializationError>
 entity::subtype::GameLevel::fromMetaAndPropertiesBson(
     entity::EntityMetadata meta, bsoncxx::document::view bson) {
+    auto expected_initial_player_money =
+        bsonutils::getBsonFieldValue(bson, "initial_player_money")
+            .and_then(bsonutils::getBsonValueAsBsonI32)
+            .transform([](int32_t val) { return std::bit_cast<uint32_t>(val); })
+            .transform_error(
+                bsonutils::addFieldNameContext("initial_player_money"));
+    if (!expected_initial_player_money) {
+        return std::unexpected(std::move(expected_initial_player_money).error());
+    }
+    uint32_t initialPlayerMoney = *expected_initial_player_money;
+
     auto expected_initial_player_hps =
         bsonutils::getBsonFieldValue(bson, "initial_player_hps")
             .and_then(bsonutils::getBsonValueAsBsonI32)
@@ -103,6 +117,6 @@ entity::subtype::GameLevel::fromMetaAndPropertiesBson(
     std::vector<IncludeEntityRelationship<EnemyWave>> waves = *expected_waves;
 
     return std::make_unique<GameLevel>(
-        GameLevel(meta.getId(), std::move(meta.getName()), initialPlayerHPs,
+        GameLevel(meta.getId(), std::move(meta.getName()), initialPlayerMoney, initialPlayerHPs,
                   game_map, std::move(abilities), std::move(waves)));
 }

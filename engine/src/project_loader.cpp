@@ -206,8 +206,9 @@ const EnemyWave &ProjectLoader::load(const std::filesystem::path &folder,
     const auto mapRef = level.getGameMap();
 
     if (!mapRef || !level.getInitialPlayerHPs() ||
+        level.getInitialPlayerMoney() > INT32_MAX ||
         level.getInitialPlayerHPs() > INT32_MAX)
-        throw std::runtime_error("Invalid map or base HP");
+        throw std::runtime_error("Invalid map, base HP or money");
 
     const auto &map =
         dynamic_cast<const dto::GameMap &>(*entities.at(mapRef->getId()));
@@ -230,7 +231,8 @@ const EnemyWave &ProjectLoader::load(const std::filesystem::path &folder,
         }
     }
 
-    GameState initial(0, static_cast<int32_t>(level.getInitialPlayerHPs()),
+    GameState initial(static_cast<int32_t>(level.getInitialPlayerMoney()),
+                      static_cast<int32_t>(level.getInitialPlayerHPs()),
                       std::move(abilities));
 
     for (const auto &ref : map.getSpots()) {

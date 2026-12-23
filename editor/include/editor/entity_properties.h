@@ -12,6 +12,7 @@ namespace entity {
 using EntityId = std::size_t;
 
 struct LevelProperties {
+    uint32_t initialPlayerMoney = 0;
     uint32_t initialPlayerHPs = 0;
     std::optional<EntityId> gameMap;
     std::vector<EntityId> abilities;
