@@ -87,7 +87,7 @@ MenuBarAction DrawMenuBar(Theme &currentTheme, float &fontScale) {
     ImGui::SameLine(0.0f, buttonGap);
 
     if (ImGui::Button("+", ImVec2(scaleButtonWidth, buttonHeight))) {
-        fontScale = std::min(1.5f, fontScale + 0.1f);
+        fontScale = std::min(3.5f, fontScale + 0.1f);
         ImGui::GetIO().FontGlobalScale = fontScale;
     }
 
