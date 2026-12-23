@@ -16,11 +16,17 @@ struct TowerData {
     Texture2D texture{};
 };
 
+struct SpriteData {
+    double x = 0.0;
+    double y = 0.0;
+    Texture2D texture{};
+};
+
 struct RenderData {
     std::vector<std::reference_wrapper<const Path>> paths;
-    std::vector<Point> enemies;
+    std::vector<SpriteData> enemies;
     std::vector<TowerData> towers;
-    std::vector<Point> projectiles;
+    std::vector<SpriteData> projectiles;
 };
 
 class Renderer {

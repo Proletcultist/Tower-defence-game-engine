@@ -9,7 +9,6 @@
 #include "engine/game_hud.h"
 #include "engine/movement_system.h"
 #include "engine/player_input_controller.h"
-#include "engine/test_level.h"
 #include "engine/tower_actions_menu_view.h"
 #include "engine/tower_upgrade_menu.h"
 #include "engine/tower_view.h"
@@ -19,7 +18,7 @@
 namespace engine {
 class GameEngine {
   public:
-    int run();
+    int run(const char *projectPath = nullptr);
 
   private:
     void handleInput();
@@ -30,7 +29,7 @@ class GameEngine {
     EngineState state_;
     GameHUD hud_;
 
-    WaveManager waves_{state_.getGameState(), GetFirstTestWave()};
+    WaveManager waves_{state_.getGameState()};
     CombatSystem combat_{state_.getGameState()};
     MovementSystem movement_{state_.getGameState()};
 
@@ -41,9 +40,9 @@ class GameEngine {
     GameControlPanel controlPanel_{
         [this](double multiplier) { controller_.changeGameSpeed(multiplier); },
         [this]() { waves_.startNextWave(); }};
-    PlayerInputController controller_{state_, hud_, actionsMenu_, upgradeMenu_,
-                                      controlPanel_, abilityPanel_, mapView_,
-                                      combat_, waves_};
+    PlayerInputController controller_{
+        state_,        hud_,     actionsMenu_, upgradeMenu_, controlPanel_,
+        abilityPanel_, mapView_, combat_,      waves_};
 
     std::vector<TowerView> towerViews_;
 };

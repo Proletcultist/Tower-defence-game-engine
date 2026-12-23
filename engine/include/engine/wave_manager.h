@@ -7,8 +7,11 @@
 namespace engine {
 class WaveManager {
   public:
-    WaveManager(GameState &game, const EnemyWave &first)
-        : game_(game), next_(&first) {}
+    explicit WaveManager(GameState &game) : game_(game) {}
+
+    void setFirstWave(const EnemyWave &wave) noexcept { next_ = &wave; }
+
+    const EnemyWave *nextWave() const noexcept { return next_; }
 
     void startNextWave();
     void updateSpawns(double deltaTime);
@@ -19,7 +22,7 @@ class WaveManager {
 
   private:
     GameState &game_;
-    const EnemyWave *next_;
+    const EnemyWave *next_ = nullptr;
 
     double elapsed_ = 0.0;
     uint32_t nextSecond_ = 0;
